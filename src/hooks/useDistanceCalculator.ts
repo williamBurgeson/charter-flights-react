@@ -89,9 +89,10 @@ function applySorting(
   });
 }
 
+// totalCount is the number of matching items before cutting down to a single page
 function applyPaging(
   items: AirportWithDistanceSearchInfo[],
-  options: AirportDistanceSearchOptions): AirportWithDistanceSearchInfo[] {
+  options: AirportDistanceSearchOptions): { pagedItems: AirportWithDistanceSearchInfo[]; totalCount: number } {
     let pagedItems = items;
   if (options.itemsFromBeginning !== undefined) {
     pagedItems = pagedItems.slice(0, options.itemsFromBeginning);
@@ -100,11 +101,12 @@ function applyPaging(
     const itemsFromEnd = options.itemsFromEnd;
     pagedItems = pagedItems.slice(0 - itemsFromEnd);
   }
+  const totalCount = pagedItems.length;
   if (options.pageIndex !== undefined && options.pageSize !== undefined) {
   const start = options.pageIndex * options.pageSize;
   pagedItems = pagedItems.slice(start, start + options.pageSize);
   }
-  return pagedItems;
+  return { pagedItems, totalCount };
 }
 
 // Get current location using Geolocation API
@@ -240,14 +242,15 @@ export function useDistanceCalculator() {
 
     candidateResults = applySorting(candidateResults, options);
 
-    candidateResults = applyPaging(candidateResults, options);
-
+    // maxResults limits the whole result set, so it has to be applied before paging
     candidateResults = maxResults ? candidateResults.slice(0, maxResults) : candidateResults;
 
-    return { airportInfoItems: candidateResults,
-      totalCount: candidateResults.length,
+    const { pagedItems, totalCount } = applyPaging(candidateResults, options);
+
+    return { airportInfoItems: pagedItems,
+      totalCount,
       pageIndex: options.pageIndex ?? 0,
-      pageSize: options.pageSize ?? candidateResults.length,
+      pageSize: options.pageSize ?? pagedItems.length,
     };
 
   }, [searchAirports]);

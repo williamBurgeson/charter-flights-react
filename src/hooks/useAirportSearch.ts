@@ -81,23 +81,25 @@ function applySorting(airports: Airport[], params: AirportSearchParams): Airport
   );
 }
 
-function applyPaging(airports: Airport[], params: AirportSearchParams): Airport[] {
+// totalCount is the number of matching airports before cutting down to a single page
+function applyPaging(airports: Airport[], params: AirportSearchParams): { pagedAirports: Airport[]; totalCount: number } {
   if (pagingParamsAreEmpty(params)) {
-    return airports;
+    return { pagedAirports: airports, totalCount: airports.length };
   }
   let pagedAirports = airports;
+  const totalCount = pagedAirports.length;
+
   if (params.itemsFromBeginning !== undefined) {
     pagedAirports = pagedAirports.slice(0, params.itemsFromBeginning);
   }
   if (params.itemsFromEnd !== undefined) {
-    const itemsFromEnd = params.itemsFromEnd;
-    pagedAirports = pagedAirports.slice(0 - itemsFromEnd);
+    pagedAirports = pagedAirports.slice(0 - params.itemsFromEnd);
   }
   if (params.pageIndex !== undefined && params.pageSize !== undefined) {
     const start = params.pageIndex * params.pageSize;
     pagedAirports = pagedAirports.slice(start, start + params.pageSize);
   }
-  return pagedAirports;
+  return { pagedAirports, totalCount };
 }
 
 // May be helpful later on but is not currently used elsewhere
@@ -112,9 +114,9 @@ export function convertGeoRegionToLatLonBounds(geoRegion: GeoRegion): LatLonBoun
 }
 
 export function useAirportSearch() {
-  const { filterByCountryValues: filterAirportsByCountryValues, filterByCodeValues: filterAirportsByCodeValues, getAll: getAllAirports } = useAirports();
+  const { filterByCountryValues: filterAirportsByCountryValues, getByCodeValues: filterAirportsByCodeValues, getAll: getAllAirports } = useAirports();
   
-  const { filterByContinentsValues : filterCountriesByContinentsValues, filterByCodeValues: filterCountriesByCodeValues } = useTerritories();
+  const { filterByContinentsValues : filterCountriesByContinentsValues, getByCodeValues: filterCountriesByCodeValues } = useTerritories();
 
   // IMPORTANT: the returned list object is null to allow caller to distinguish "no filtering" from "filtered to empty set"
   const getCandidateCountries = useCallback(async (params : HierarchicalAirportSearchParams): Promise<Territory[] | null> => {
@@ -232,7 +234,7 @@ export function useAirportSearch() {
       // No filters or paging provided, get all airports
 
       if (!sortingParamsAreEmpty(params)) {
-        candidateAirports = applySorting(candidateAirports, params.sortByAirportFields!);
+        candidateAirports = applySorting(candidateAirports, params);
       }
 
       return { 
@@ -250,7 +252,8 @@ export function useAirportSearch() {
     // IMPORTANT: this functionality is also called from the distance calculator hook,
     // which may want to do filtering before distance calculations and defer sorting/paging
     // until after distances have been calculated. So we need to support that use case here.
-    if (!params.applyFiltersBeforeDistanceCalculations || pagingParamsAreEmpty(params)) {
+    // It does so by explicitly passing false: an ordinary search leaves the flag undefined.
+    if (params.applyFiltersBeforeDistanceCalculations === false || pagingParamsAreEmpty(params)) {
       const totalCount = candidateAirports.length;
 
       if (!sortingParamsAreEmpty(params)) {
@@ -265,15 +268,15 @@ export function useAirportSearch() {
       };
     }
     
-    candidateAirports = applySorting(candidateAirports, params.sortByAirportFields!);
+    candidateAirports = applySorting(candidateAirports, params);
 
-    candidateAirports = applyPaging(candidateAirports, params);
+    const { pagedAirports, totalCount } = applyPaging(candidateAirports, params);
 
     return { 
-      airports: candidateAirports, 
-      totalCount: candidateAirports.length,
+      airports: pagedAirports, 
+      totalCount,
       pageIndex: params.pageIndex ?? 0,
-      pageSize: params.pageSize ?? candidateAirports.length
+      pageSize: params.pageSize ?? pagedAirports.length
     };
   }, [getAllAirports, filterAirportsByHierarchicalParams, filterAirportsByLatLonBounds]);
   return { searchAirports }
