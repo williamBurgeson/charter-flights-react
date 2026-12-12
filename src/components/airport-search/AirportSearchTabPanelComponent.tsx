@@ -6,6 +6,7 @@ import '../common/tabs.css'
 import './AirportSearchTabPanelComponent.css'
 import NearestAirportsComponent from './NearestAirportsComponent'
 import AirportsMapComponent from './AirportsMapComponent'
+import AirportsByTerritoryComponent from './AirportsByTerritoryComponent'
 
 function TabPanel({ children, value, index }: { children?: React.ReactNode; value: number; index: number }) {
   return value === index ? <Box sx={{ p: 2 }}>{children}</Box> : null
@@ -31,7 +32,7 @@ export default function AirportSearchTabPanelComponent() {
         </TabPanel>
         <TabPanel value={selectedTabIndex} index={1}>
           <div className="airport-search-tab-panel-by-territories">
-            Search for airports by continent/territory... (coming soon)
+            <AirportsByTerritoryComponent />
           </div>
         </TabPanel>
         <TabPanel value={selectedTabIndex} index={2}>
