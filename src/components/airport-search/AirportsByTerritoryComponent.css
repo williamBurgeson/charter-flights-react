@@ -1,3 +1,9 @@
 /* .nearest-airports { padding: 0.5rem; } */
 .airports-by-territory-header { font-weight: 600; margin-bottom: 0.5rem; }
 
+
+/* vertical padding only: side padding would cost width on small screens */
+.airports-by-territory-filter,
+.airports-by-territory-results {
+  padding: 16px 0;
+}
