@@ -88,8 +88,9 @@ export default function NearestAirportsTableComponent(props: Props) {
           <thead>
             <tr>
               <th>Code</th>
-              <th>Name</th>
-              <th>Country</th>
+              <th className="col-name">Name</th>
+              <th className="col-country">Country</th>
+              <th className="col-name-country">Name</th>
               <th>Distance ({units})</th>
             </tr>
           </thead>
@@ -97,8 +98,9 @@ export default function NearestAirportsTableComponent(props: Props) {
             {results.airportInfoItems.map((r) => (
               <tr key={r.airport.code}>
                 <td>{r.airport.code}</td>
-                <td>{r.airport.name}</td>
-                <td>{r.airport.country}</td>
+                <td className="col-name">{r.airport.name}</td>
+                <td className="col-country">{r.airport.country}</td>
+                <td className="col-name-country">{r.airport.name} ({r.airport.country})</td>
                 <td>{Number(r.distance).toFixed(1)}</td>
               </tr>
             ))}
