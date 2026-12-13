@@ -116,7 +116,26 @@ export function convertGeoRegionToLatLonBounds(geoRegion: GeoRegion): LatLonBoun
 export function useAirportSearch() {
   const { filterByCountryValues: filterAirportsByCountryValues, getByCodeValues: filterAirportsByCodeValues, getAll: getAllAirports } = useAirports();
   
-  const { filterByContinentsValues : filterCountriesByContinentsValues, getByCodeValues: filterCountriesByCodeValues } = useTerritories();
+  const {
+    filterByContinentsValues : filterCountriesByContinentsValues,
+    getByCodeValues: filterCountriesByCodeValues,
+    filterByParentTerritoryValues: filterTerritoriesByParentTerritoryValues
+  } = useTerritories();
+
+  // The given countries plus their child territories (e.g. France also gives
+  // French Guiana, Reunion etc.), so choosing a country covers all of it.
+  // One level is enough: no child territory has children of its own.
+  // Each lookup is a single pass, however many countries are given.
+  const getCountriesWithChildTerritories = useCallback(async (countryCodes: string[]): Promise<Territory[]> => {
+    const countries = await filterCountriesByCodeValues(countryCodes);
+    const childTerritories = await filterTerritoriesByParentTerritoryValues(countryCodes);
+
+    // a child territory may also have been chosen directly
+    return [
+      ...countries,
+      ...childTerritories.filter(t => !countries.some(c => c.code === t.code))
+    ];
+  }, [filterCountriesByCodeValues, filterTerritoriesByParentTerritoryValues]);
 
   // IMPORTANT: the returned list object is null to allow caller to distinguish "no filtering" from "filtered to empty set"
   const getCandidateCountries = useCallback(async (params : HierarchicalAirportSearchParams): Promise<Territory[] | null> => {
@@ -134,7 +153,7 @@ export function useAirportSearch() {
       // returned directly by code over those inferred from continent membership, as in the future the data may be
       // enhanced for countries specifically selected rather than all countries in a continent.
       if (params.countryCodes?.length) {
-        const countriesFromCodes = await filterCountriesByCodeValues(params.countryCodes);
+        const countriesFromCodes = await getCountriesWithChildTerritories(params.countryCodes);
         candidateTerritories = [
           ...countriesFromContinents.filter(
             c => !countriesFromCodes.some(cc => cc.code === c.code)
@@ -145,11 +164,11 @@ export function useAirportSearch() {
         candidateTerritories = countriesFromContinents;
       }
     } else if (params.countryCodes?.length) {
-      candidateTerritories = await filterCountriesByCodeValues(params.countryCodes);
+      candidateTerritories = await getCountriesWithChildTerritories(params.countryCodes);
     }
 
     return candidateTerritories;
-  }, [filterCountriesByContinentsValues, filterCountriesByCodeValues]);
+  }, [filterCountriesByContinentsValues, getCountriesWithChildTerritories]);
 
   // IMPORTANT: the returned list object is null to allow caller to distinguish "no filtering" from "filtered to empty set"
   const filterAirportsByHierarchicalParams = useCallback(async (params: HierarchicalAirportSearchParams, candidateAirports: Airport[] | null = null) => {

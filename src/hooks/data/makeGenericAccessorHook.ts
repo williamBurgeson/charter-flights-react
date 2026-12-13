@@ -15,11 +15,16 @@ type UniqueGetters<T, U extends readonly (keyof T)[]> = {
 type UniqueValueGetters<T, U extends readonly (keyof T)[]> = {
   [K in U[number] as `getBy${Capitalize<string & K>}Values`]: (v: T[K][]) => Promise<T[]>
 }
+// For a list-valued field (e.g. continents: ContinentCode[]) the filters take
+// individual values and match on any overlap (see matchesValue), so their
+// parameter is the element type, not the list type. Scalar fields are unchanged.
+type FilterValue<V> = NonNullable<V> extends readonly (infer E)[] ? E : V
+
 type NonUniqueFilters<T, N extends readonly (keyof T)[]> = {
-  [K in N[number] as `filterBy${Capitalize<string & K>}`]: (v: T[K]) => Promise<T[]>
+  [K in N[number] as `filterBy${Capitalize<string & K>}`]: (v: FilterValue<T[K]>) => Promise<T[]>
 }
 type NonUniqueValueFilters<T, N extends readonly (keyof T)[]> = {
-  [K in N[number] as `filterBy${Capitalize<string & K>}Values`]: (v: T[K][]) => Promise<T[]>
+  [K in N[number] as `filterBy${Capitalize<string & K>}Values`]: (v: FilterValue<T[K]>[]) => Promise<T[]>
 }
 
 // Methods-only, tidy version: getAll & filterByField are top-level stable callbacks.

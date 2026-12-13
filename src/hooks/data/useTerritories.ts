@@ -1,8 +1,6 @@
 import type { Territory } from "../../models/territory.model";
 import { makeGenericAccessorHook } from "./makeGenericAccessorHook";
 
-export const useTerritories = makeGenericAccessorHook<
-  Territory & Record<string, string | number | boolean | symbol>
->('territories.json',
+export const useTerritories = makeGenericAccessorHook<Territory, ['code', 'name'], ['parentTerritory', 'continents']>('territories.json',
   { uniqueKeys: ["code", "name"], nonUniqueKeys: ["parentTerritory", "continents"] }
 );
