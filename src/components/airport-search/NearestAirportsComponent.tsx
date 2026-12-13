@@ -40,6 +40,20 @@ export default function NearestAirportsComponent() {
   const [searchParams] = useSearchParams()
   const [initialPosition] = useState(() => readPositionFromQueryString(searchParams))
 
+  // Current results page; back to the first page whenever the position changes
+  const [pageIndex, setPageIndex] = useState(0)
+
+  // The selector can report the same position more than once, so only a
+  // position that is actually different counts as a change
+  const handlePositionSelected = (p: GeoPoint | null) => {
+    const samePosition = p?.lat_decimal === currentPosition?.lat_decimal && p?.lon_decimal === currentPosition?.lon_decimal
+    if (samePosition) {
+      return
+    }
+    setCurrentPosition(p)
+    setPageIndex(0)
+  }
+
   // Message shown briefly after the share button is clicked
   const [shareMessage, setShareMessage] = useState<string | null>(null)
 
@@ -62,8 +76,8 @@ export default function NearestAirportsComponent() {
         </IconButton>
         {shareMessage && <span className="nearest-airports-share-message">{shareMessage}</span>}
       </div>
-      <CurrentPositionSelectorComponent initialPosition={initialPosition} onPositionSelected={(p) => setCurrentPosition(p)} />
-      <NearestAirportsTableComponent currentPosition={currentPosition}  />
+      <CurrentPositionSelectorComponent initialPosition={initialPosition} onPositionSelected={handlePositionSelected} />
+      <NearestAirportsTableComponent currentPosition={currentPosition} pageIndex={pageIndex} onPageChange={setPageIndex} />
     </div>
   )
 }

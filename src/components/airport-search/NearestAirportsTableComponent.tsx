@@ -4,6 +4,7 @@ import type { AirportDistanceSearchOptions, AirportWithDistanceSearchInfoResults
 import './NearestAirportsTableComponent.css'
 import type { ContinentCode } from '../../models/continent.model'
 import type { GeoPoint } from '../../models/geo-types'
+import PagingComponent from '../common/PagingComponent'
 
 type Props = {
   currentPosition?: GeoPoint | null
@@ -18,6 +19,8 @@ type Props = {
   pageIndex?: number
   pageSize?: number
   auto?: boolean
+  // If given, a paging control is shown under the table and reports the page asked for
+  onPageChange?: (pageIndex: number) => void
 }
 
 export default function NearestAirportsTableComponent(props: Props) {
@@ -106,6 +109,10 @@ export default function NearestAirportsTableComponent(props: Props) {
             ))}
           </tbody>
         </table>
+      )}
+
+      {results && props.onPageChange && (
+        <PagingComponent pageIndex={results.pageIndex} pageSize={results.pageSize} totalCount={results.totalCount} onPageChange={props.onPageChange} />
       )}
     </div>
   )
