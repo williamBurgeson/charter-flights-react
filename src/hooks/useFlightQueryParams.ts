@@ -1,5 +1,6 @@
 import { useMemo, useCallback } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { currentPageVisitState } from '../utils/page-visit'
 
 export type FlightQuery = {
   origin?: string
@@ -96,14 +97,14 @@ export function useFlightQueryParams() {
     (partial: Partial<FlightQuery>, opts: { replace?: boolean } = { replace: true }) => {
       const merged: FlightQuery = { ...query, ...partial }
       const sp = serialize(merged)
-      setSearchParams(sp, { replace: !!opts.replace })
+      setSearchParams(sp, { replace: !!opts.replace, state: currentPageVisitState() })
     },
     [query, setSearchParams]
   )
 
   const applyQuery = useCallback((partial: Partial<FlightQuery>) => setQuery(partial, { replace: false }), [setQuery])
 
-  const resetQuery = useCallback(() => setSearchParams(new URLSearchParams(), { replace: false }), [setSearchParams])
+  const resetQuery = useCallback(() => setSearchParams(new URLSearchParams(), { replace: false, state: currentPageVisitState() }), [setSearchParams])
 
   return { getQuery, setQuery, applyQuery, resetQuery }
 }

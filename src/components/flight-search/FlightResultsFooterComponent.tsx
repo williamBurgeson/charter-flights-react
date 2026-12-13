@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import useFlightQueryParams from '../../hooks/useFlightQueryParams'
 import type { FlightQuery } from '../../hooks/useFlightQueryParams'
 import type { FlightSearchResult, FlightSearchParams } from '../../hooks/useFlightSearch'
+import { currentPageVisitState } from '../../utils/page-visit'
 
 type Props = {
   searchResults?: FlightSearchResult | null
@@ -44,7 +45,7 @@ export default function FlightResultsFooterComponent({ searchResults, searchPara
       if (canonicalDepartFrom && !sp.has('departFrom')) sp.set('departFrom', canonicalDepartFrom)
       sp.set('page', String(targetPage))
       sp.set('tab', 'results')
-      navigate({ pathname: '/flight-search', search: `?${sp.toString()}` })
+      navigate({ pathname: '/flight-search', search: `?${sp.toString()}` }, { state: currentPageVisitState() })
     },
     [getQuery, navigate, searchParams]
   )

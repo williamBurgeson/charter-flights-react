@@ -5,17 +5,19 @@ import ListItemButton from '@mui/material/ListItemButton'
 import ListItemText from '@mui/material/ListItemText'
 import Box from '@mui/material/Box'
 import Divider from '@mui/material/Divider'
-import { Link as RouterLink } from 'react-router-dom'
+import { Link as RouterLink, useNavigate } from 'react-router-dom'
 import { useTheme } from '@mui/material/styles'
 import useMediaQuery from '@mui/material/useMediaQuery'
+import { newPageVisitState } from '../utils/page-visit'
 
+// Router paths: BrowserRouter's basename adds the site prefix (e.g. /charter-flights-react/)
 const NAV_ITEMS = [
-  { to:  `${location.href}`, label: 'Home' },
-  { to: `${location.href}map`, label: 'Map' },
-  { to: `${location.href}airports`, label: 'Airports' },
-  { to: `${location.href}flight-search?departFrom=now&page=1&pageSize=6`, label: 'Flight Search' },
-  { to: `${location.href}settings`, label: 'Settings' },
-  { to: `${location.href}empty`, label: 'Empty' },
+  { to: '/', label: 'Home' },
+  { to: '/map', label: 'Map' },
+  { to: '/airports', label: 'Airports' },
+  { to: '/flight-search?departFrom=now&page=1&pageSize=6', label: 'Flight Search' },
+  { to: '/settings', label: 'Settings' },
+  { to: '/empty', label: 'Empty' },
 ]
 
 export default function LeftNavMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -24,6 +26,20 @@ export default function LeftNavMenu({ open, onClose }: { open: boolean; onClose:
   const isDesktop = useMediaQuery(theme.breakpoints.up('md'))
 
   const variant = isDesktop ? 'permanent' : 'temporary'
+  const navigate = useNavigate()
+
+  // Each menu click starts a new page visit, which AppRouter uses to mount the
+  // page fresh, even if it is the page already showing (see page-visit.ts).
+  // Stamped at click time, so clicking the same item twice gives two stamps.
+  // Ctrl/Shift/middle clicks are left to the link (open in new tab etc.).
+  const handleMenuClick = (e: React.MouseEvent, to: string) => {
+    onClose()
+    if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) {
+      return
+    }
+    e.preventDefault()
+    navigate(to, { state: newPageVisitState() })
+  }
 
   return (
     <Drawer
@@ -42,7 +58,7 @@ export default function LeftNavMenu({ open, onClose }: { open: boolean; onClose:
         <List>
           {NAV_ITEMS.map((it) => (
             <ListItem key={it.to} disablePadding>
-              <ListItemButton component={RouterLink} to={it.to} onClick={onClose}>
+              <ListItemButton component={RouterLink} to={it.to} onClick={(e: React.MouseEvent) => handleMenuClick(e, it.to)}>
                 <ListItemText primary={it.label} primaryTypographyProps={{ noWrap: true }} />
               </ListItemButton>
             </ListItem>

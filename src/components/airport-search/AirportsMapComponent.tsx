@@ -9,14 +9,8 @@ import { useAirports } from '../../hooks/data/useAirports'
 import type { Airport } from '../../models/airport.model'
 import type { AirportSearchParams } from '../../hooks/useAirportSearch'
 import type { ContinentCode } from '../../models/continent.model'
-
-// Read a number from the query string; null if missing or not a number
-function readNumber(searchParams: URLSearchParams, name: string): number | null {
-  const raw = searchParams.get(name)
-  if (raw === null || raw === '') return null
-  const n = Number(raw)
-  return Number.isFinite(n) ? n : null
-}
+import { readNumber } from '../../utils/query-string-utils'
+import { currentPageVisitState } from '../../utils/page-visit'
 
 // Zoom used when the query string gives a centre but no zoom: roughly country
 // or region level, rather than the map host's whole-world default
@@ -97,6 +91,13 @@ export default function AirportsMapComponent({
   // changes with every url change and would make the host rebuild the map).
   const navigate = useNavigate()
 
+  // The view the map first reported, and whether the user has since moved away
+  // from it. The view is only written to the url once the user has moved the
+  // map, so lat/lon in the url always mean a position somebody chose (and the
+  // untouched default view never gets picked up by the From Point tab)
+  const startViewRef = useRef<string | null>(null)
+  const userHasMovedMapRef = useRef(false)
+
   useEffect(() => {
     if (selectedCenter !== null) {
       setSelectedCenterState(selectedCenter!)
@@ -133,9 +134,16 @@ export default function AirportsMapComponent({
       centerRef.current = b.center
 
       // Write the current view back to the url, replacing the current history
-      // entry so that panning and zooming don't fill up the back button
+      // entry so that panning and zooming don't fill up the back button.
+      // Compared as the text written to the url, so tiny differences don't count.
       const search = writeMapViewToQueryString(window.location.search, b.center, b.zoom)
-      navigate({ search }, { replace: true })
+      startViewRef.current ??= search
+      if (search !== startViewRef.current) {
+        userHasMovedMapRef.current = true
+      }
+      if (userHasMovedMapRef.current) {
+        navigate({ search }, { replace: true, state: currentPageVisitState() })
+      }
 
       // Build airport search params using bounds and the continent codes to narrow the search
       const params: AirportSearchParams = {

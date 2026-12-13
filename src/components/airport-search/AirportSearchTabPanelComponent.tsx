@@ -1,4 +1,5 @@
 import { useSearchParams } from 'react-router-dom'
+import { currentPageVisitState } from '../../utils/page-visit'
 import Tabs from '@mui/material/Tabs'
 import Tab from '@mui/material/Tab'
 import Box from '@mui/material/Box'
@@ -25,7 +26,7 @@ export default function AirportSearchTabPanelComponent() {
   const setSelectedTabIndex = (index: number) => {
     const next = new URLSearchParams(searchParams)
     next.set('tab', tabNames[index])
-    setSearchParams(next)
+    setSearchParams(next, { state: currentPageVisitState() })
   }
 
   return (

@@ -4,15 +4,19 @@ import { useDistanceCalculator } from '../../hooks/useDistanceCalculator'
 import PositionSelectorModalComponent from './PositionSelectorModaComponentl';
 import type { GeoPoint } from '../../models/geo-types';
 
+// initialPosition, if given, is used instead of asking for the current
+// location (which in turn falls back to the default)
 export default function CurrentPositionSelectorComponent({
+  initialPosition,
   onPositionSelected,
 }: { 
+  initialPosition?: GeoPoint | null
   onPositionSelected?: (p: GeoPoint | null) => void } = {}
 ) {
   const defaultLatitude = 50.0;
   const defaultLongitude = 0.0;
   const defaultLocation: GeoPoint = { lat_decimal: defaultLatitude, lon_decimal: defaultLongitude };
-  const [referencePosoition, setReferencePosition] = useState<GeoPoint | null>(null);
+  const [referencePosoition, setReferencePosition] = useState<GeoPoint | null>(initialPosition ?? null);
   // const [latitude, setLatitude] = useState(defaultLatitude)
   // const [longitude, setLongitude] = useState(defaultLongitude)
   const [locationAvailable, setLocationAvailable] = useState<boolean>(false);
