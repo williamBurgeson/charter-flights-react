@@ -1,0 +1,37 @@
+.airport-results-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+.airport-results-table th,
+.airport-results-table td {
+  text-align: left;
+  padding: 0.5rem 0.6rem;
+  border-bottom: 1px solid #eee;
+}
+.airport-results-table th {
+  font-weight: 600;
+  color: #222;
+}
+.airport-results-table tbody tr:hover {
+  background: #fbfbfb;
+}
+
+/* On narrow screens the name and country columns are swapped for a single
+   combined column, so only one set is ever visible. The breakpoint depends on
+   the columns: with the distance column it is 455px. Without it there is more
+   room, so no swap for now (a lower breakpoint can be added if needed). */
+.airport-results-table .col-name-country {
+  display: none;
+}
+
+@media (max-width: 455px) {
+  .airport-results-table.with-distance .col-name,
+  .airport-results-table.with-distance .col-country {
+    display: none;
+  }
+
+  .airport-results-table.with-distance .col-name-country {
+    display: table-cell;
+  }
+}

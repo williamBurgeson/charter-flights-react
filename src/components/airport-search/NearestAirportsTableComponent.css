@@ -24,38 +24,3 @@
   color: #444;
   padding: 0.5rem 0;
 }
-.nearest-airports-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.95rem;
-}
-.nearest-airports-table th,
-.nearest-airports-table td {
-  text-align: left;
-  padding: 0.5rem 0.6rem;
-  border-bottom: 1px solid #eee;
-}
-.nearest-airports-table th {
-  font-weight: 600;
-  color: #222;
-}
-.nearest-airports-table tbody tr:hover {
-  background: #fbfbfb;
-}
-
-/* On narrow screens the name and country columns are swapped for a single
-   combined column, so only one set is ever visible. */
-.nearest-airports-table .col-name-country {
-  display: none;
-}
-
-@media (max-width: 455px) {
-  .nearest-airports-table .col-name,
-  .nearest-airports-table .col-country {
-    display: none;
-  }
-
-  .nearest-airports-table .col-name-country {
-    display: table-cell;
-  }
-}

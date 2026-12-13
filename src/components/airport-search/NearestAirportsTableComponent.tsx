@@ -5,6 +5,7 @@ import './NearestAirportsTableComponent.css'
 import type { ContinentCode } from '../../models/continent.model'
 import type { GeoPoint } from '../../models/geo-types'
 import PagingComponent from '../common/PagingComponent'
+import AirportResultsTableComponent from './AirportResultsTableComponent'
 
 type Props = {
   currentPosition?: GeoPoint | null
@@ -87,28 +88,7 @@ export default function NearestAirportsTableComponent(props: Props) {
       ) : results.airportInfoItems.length === 0 ? (
         <div className="nearest-airports-empty">No nearby airports found.</div>
       ) : (
-        <table className="nearest-airports-table">
-          <thead>
-            <tr>
-              <th>Code</th>
-              <th className="col-name">Name</th>
-              <th className="col-country">Country</th>
-              <th className="col-name-country">Name</th>
-              <th>Distance ({units})</th>
-            </tr>
-          </thead>
-          <tbody>
-            {results.airportInfoItems.map((r) => (
-              <tr key={r.airport.code}>
-                <td>{r.airport.code}</td>
-                <td className="col-name">{r.airport.name}</td>
-                <td className="col-country">{r.airport.country}</td>
-                <td className="col-name-country">{r.airport.name} ({r.airport.country})</td>
-                <td>{Number(r.distance).toFixed(1)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <AirportResultsTableComponent rows={results.airportInfoItems} distanceUnits={units} />
       )}
 
       {results && props.onPageChange && (
