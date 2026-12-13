@@ -1,3 +1,13 @@
 /* .nearest-airports { padding: 0.5rem; } */
 .nearest-airports-header { font-weight: 600; margin-bottom: 0.5rem; }
-
+.nearest-airports-share-message { font-weight: normal; font-size: 0.85rem; margin-left: 0.25rem; }
+/* share button: styled like the Change button below it, set apart from the title */
+.nearest-airports-share-btn.MuiIconButton-root {
+  margin-left: 0.75rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  border: 1px solid #777;
+  background: #f6f6f6;
+}
+.nearest-airports-share-btn.MuiIconButton-root:hover { background: #e8e8e8; }
+.nearest-airports-share-btn.MuiIconButton-root.Mui-disabled { border-color: #ccc; }

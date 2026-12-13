@@ -5,6 +5,9 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import NearestAirportsTableComponent from './NearestAirportsTableComponent'
 import { readNumber } from '../../utils/query-string-utils'
+import { copyTextToClipboard } from '../../utils/clipboard-utils'
+import IconButton from '@mui/material/IconButton'
+import ShareIcon from '@mui/icons-material/Share'
 
 // The position requested in the query string (?lat=&lon=); null unless both
 // are present and valid
@@ -19,6 +22,17 @@ function readPositionFromQueryString(searchParams: URLSearchParams): GeoPoint | 
   return { lat_decimal: lat, lon_decimal: lon }
 }
 
+// A link to this tab at the given position. Rounded to 2 decimal places (about
+// 1km), as shown on screen, so a shared link never gives an exact location.
+// Uses the current page address, so the site prefix on the live site is kept.
+function getShareLink(position: GeoPoint): string {
+  const searchParams = new URLSearchParams()
+  searchParams.set('tab', 'point')
+  searchParams.set('lat', position.lat_decimal.toFixed(2))
+  searchParams.set('lon', position.lon_decimal.toFixed(2))
+  return `${window.location.origin}${window.location.pathname}?${searchParams.toString()}`
+}
+
 export default function NearestAirportsComponent() {
   const [currentPosition, setCurrentPosition] = useState<GeoPoint | null>(null)
 
@@ -26,9 +40,28 @@ export default function NearestAirportsComponent() {
   const [searchParams] = useSearchParams()
   const [initialPosition] = useState(() => readPositionFromQueryString(searchParams))
 
+  // Message shown briefly after the share button is clicked
+  const [shareMessage, setShareMessage] = useState<string | null>(null)
+
+  const handleShare = async () => {
+    if (currentPosition === null) {
+      return
+    }
+    const copied = await copyTextToClipboard(getShareLink(currentPosition))
+    setShareMessage(copied ? 'Link copied' : "Couldn't copy link")
+    setTimeout(() => setShareMessage(null), 2000)
+  }
+
   return (
     <div className="nearest-airports">
-      <div className="nearest-airports-header">Nearest airports</div>
+      <div className="nearest-airports-header">
+        Nearest airports
+        <IconButton size="small" className="nearest-airports-share-btn" aria-label="Copy link to this position" title="Copy link to this position"
+          disabled={currentPosition === null} onClick={handleShare}>
+          <ShareIcon fontSize="small" />
+        </IconButton>
+        {shareMessage && <span className="nearest-airports-share-message">{shareMessage}</span>}
+      </div>
       <CurrentPositionSelectorComponent initialPosition={initialPosition} onPositionSelected={(p) => setCurrentPosition(p)} />
       <NearestAirportsTableComponent currentPosition={currentPosition}  />
     </div>
