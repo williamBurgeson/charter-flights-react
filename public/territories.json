@@ -27,7 +27,7 @@
       "SA",
       "NA"
     ],
-    "parent-territory": "UK",
+    "parentTerritory": "UK",
     "name": "Anguilla"
   },
   {
@@ -79,7 +79,7 @@
       "SA",
       "NA"
     ],
-    "parent-territory": "NL",
+    "parentTerritory": "NL",
     "name": "Aruba"
   },
   {
@@ -160,7 +160,7 @@
       "SA",
       "NA"
     ],
-    "parent-territory": "FR",
+    "parentTerritory": "FR",
     "name": "Saint Barthelemy"
   },
   {
@@ -183,7 +183,7 @@
       "SA",
       "NA"
     ],
-    "parent-territory": "NL",
+    "parentTerritory": "NL",
     "name": "Bonaire, Sint Eustatius and Saba"
   },
   {
@@ -270,7 +270,7 @@
     "continents": [
       "OC"
     ],
-    "parent-territory": "NZ",
+    "parentTerritory": "NZ",
     "name": "Cook Islands"
   },
   {
@@ -330,7 +330,7 @@
       "SA",
       "NA"
     ],
-    "parent-territory": "NL",
+    "parentTerritory": "NL",
     "name": "Curacao"
   },
   {
@@ -439,7 +439,7 @@
     "continents": [
       "SA"
     ],
-    "parent-territory": "UK",
+    "parentTerritory": "UK",
     "name": "Falkland Islands"
   },
   {
@@ -454,7 +454,7 @@
     "continents": [
       "EU"
     ],
-    "parent-territory": "DK",
+    "parentTerritory": "DK",
     "name": "Faroe Islands"
   },
   {
@@ -492,7 +492,7 @@
     "continents": [
       "SA"
     ],
-    "parent-territory": "FR",
+    "parentTerritory": "FR",
     "name": "French Guiana"
   },
   {
@@ -500,7 +500,7 @@
     "continents": [
       "EU"
     ],
-    "parent-territory": "UK",
+    "parentTerritory": "UK",
     "name": "Guernsey"
   },
   {
@@ -515,7 +515,7 @@
     "continents": [
       "EU"
     ],
-    "parent-territory": "UK",
+    "parentTerritory": "UK",
     "name": "Gibraltar"
   },
   {
@@ -523,7 +523,7 @@
     "continents": [
       "NA"
     ],
-    "parent-territory": "DK",
+    "parentTerritory": "DK",
     "name": "Greenland"
   },
   {
@@ -546,6 +546,7 @@
       "SA",
       "NA"
     ],
+    "parentTerritory": "FR",
     "name": "Guadeloupe"
   },
   {
@@ -589,7 +590,7 @@
     "continents": [
       "AS"
     ],
-    "parent-territory": "CN",
+    "parentTerritory": "CN",
     "name": "Hong Kong"
   },
   {
@@ -770,7 +771,7 @@
       "SA",
       "NA"
     ],
-    "parent-territory": "UK",
+    "parentTerritory": "UK",
     "name": "Cayman Islands"
   },
   {
@@ -864,7 +865,7 @@
       "SA",
       "NA"
     ],
-    "parent-territory": "FR",
+    "parentTerritory": "FR",
     "name": "Saint Martin"
   },
   {
@@ -914,7 +915,7 @@
     "continents": [
       "AS"
     ],
-    "parent-territory": "CN",
+    "parentTerritory": "CN",
     "name": "Macao"
   },
   {
@@ -922,7 +923,7 @@
     "continents": [
       "OC"
     ],
-    "parent-territory": "US",
+    "parentTerritory": "US",
     "name": "Northern Mariana Islands"
   },
   {
@@ -931,6 +932,7 @@
       "SA",
       "NA"
     ],
+    "parentTerritory": "FR",
     "name": "Martinique"
   },
   {
@@ -946,6 +948,7 @@
       "SA",
       "NA"
     ],
+    "parentTerritory": "UK",
     "name": "Montserrat"
   },
   {
@@ -1002,7 +1005,7 @@
     "continents": [
       "OC"
     ],
-    "parent-territory": "FR",
+    "parentTerritory": "FR",
     "name": "New Caledonia"
   },
   {
@@ -1082,7 +1085,7 @@
     "continents": [
       "OC"
     ],
-    "parent-territory": "FR",
+    "parentTerritory": "FR",
     "name": "French Polynesia"
   },
   {
@@ -1118,7 +1121,7 @@
     "continents": [
       "NA"
     ],
-    "parent-territory": "FR",
+    "parentTerritory": "FR",
     "name": "Saint Pierre and Miquelon"
   },
   {
@@ -1127,7 +1130,7 @@
       "SA",
       "NA"
     ],
-    "parent-territory": "US",
+    "parentTerritory": "US",
     "name": "Puerto Rico"
   },
   {
@@ -1170,7 +1173,7 @@
     "continents": [
       "AF"
     ],
-    "parent-territory": "FR",
+    "parentTerritory": "FR",
     "name": "Reunion"
   },
   {
@@ -1300,7 +1303,7 @@
       "SA",
       "NA"
     ],
-    "parent-territory": "NL",
+    "parentTerritory": "NL",
     "name": "Sint Maarten"
   },
   {
@@ -1323,7 +1326,7 @@
       "SA",
       "NA"
     ],
-    "parent-territory": "UK",
+    "parentTerritory": "UK",
     "name": "Turks and Caicos Islands"
   },
   {
@@ -1475,7 +1478,7 @@
       "SA",
       "NA"
     ],
-    "parent-territory": "UK",
+    "parentTerritory": "UK",
     "name": "British Virgin Islands"
   },
   {
@@ -1484,7 +1487,7 @@
       "SA",
       "NA"
     ],
-    "parent-territory": "US",
+    "parentTerritory": "US",
     "name": "Virgin Islands U.S."
   },
   {
@@ -1506,7 +1509,7 @@
     "continents": [
       "OC"
     ],
-    "parent-territory": "FR",
+    "parentTerritory": "FR",
     "name": "Wallis and Futuna"
   },
   {
@@ -1535,7 +1538,7 @@
     "continents": [
       "AF"
     ],
-    "parent-territory": "FR",
+    "parentTerritory": "FR",
     "name": "Mayotte"
   },
   {
