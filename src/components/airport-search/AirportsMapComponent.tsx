@@ -18,15 +18,24 @@ function readNumber(searchParams: URLSearchParams, name: string): number | null 
   return Number.isFinite(n) ? n : null
 }
 
+// Zoom used when the query string gives a centre but no zoom: roughly country
+// or region level, rather than the map host's whole-world default
+const defaultZoomWithCenter = 6
+
 // The map view requested in the query string (?lat=&lon=&zoom=); null for
-// anything missing, so the map host falls back to its defaults
+// anything missing, so the map host falls back to its defaults. A centre needs
+// both lat and lon; with only one of them, neither is used.
 function readMapViewFromQueryString(searchParams: URLSearchParams) {
   const lat = readNumber(searchParams, 'lat')
   const lon = readNumber(searchParams, 'lon')
   const zoom = readNumber(searchParams, 'zoom')
 
-  const center: GeoPoint | null = lat !== null && lon !== null ? { lat_decimal: lat, lon_decimal: lon } : null
-  return { center, zoom }
+  if (lat === null || lon === null) {
+    return { center: null, zoom }
+  }
+
+  const center: GeoPoint = { lat_decimal: lat, lon_decimal: lon }
+  return { center, zoom: zoom ?? defaultZoomWithCenter }
 }
 
 // The given query string with the map view written into it (lat/lon rounded
