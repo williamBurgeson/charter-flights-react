@@ -13,8 +13,32 @@
   font-weight: 600;
   color: #222;
 }
+
+/* country codes centred under their header; distances right aligned so the
+   decimal points line up */
+.airport-results-table .col-country {
+  text-align: center;
+}
+.airport-results-table .col-distance {
+  text-align: right;
+}
 .airport-results-table tbody tr:hover {
   background: #fbfbfb;
+}
+
+/* clickable headers when the table is sortable */
+.airport-results-table th.sortable {
+  cursor: pointer;
+  user-select: none;
+}
+.airport-results-table th.sortable:hover {
+  text-decoration: underline;
+}
+.airport-results-table .sort-arrow {
+  margin-left: 0.25em;
+}
+.airport-results-table .sort-arrow-hidden {
+  visibility: hidden;
 }
 
 /* On narrow screens the name and country columns are swapped for a single
@@ -33,5 +57,26 @@
 
   .airport-results-table.with-distance .col-name-country {
     display: table-cell;
+  }
+}
+
+/* Where there is room, the column widths come from these fixed widths rather
+   than the rows, so the columns stay put whichever airports are showing
+   (paging, sorting). Below 600px the browser sizes them to fit, as fixed
+   widths would leave no room for the name on a phone. */
+@media (min-width: 600px) {
+  .airport-results-table {
+    table-layout: fixed;
+  }
+  .airport-results-table .col-code { width: 3.5em; }
+  .airport-results-table .col-country { width: 4.5em; }
+  .airport-results-table .col-distance { width: 5em; }
+  /* sortable headers need room for the sort arrow */
+  .airport-results-table th.sortable.col-code { width: 4em; }
+  .airport-results-table th.sortable.col-country { width: 5.5em; }
+
+  /* long names break rather than overflow into the next column */
+  .airport-results-table td {
+    overflow-wrap: break-word;
   }
 }

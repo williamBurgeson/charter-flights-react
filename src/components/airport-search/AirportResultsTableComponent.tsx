@@ -7,26 +7,63 @@ export type AirportResultRow = {
   distance?: number
 }
 
+// The columns that can be sorted on, and how
+export type AirportSortField = 'code' | 'name' | 'country'
+export type AirportSort = { field: AirportSortField; direction: 'asc' | 'desc' }
+
 type Props = {
   rows: AirportResultRow[]
   // If given, a distance column is shown, headed with these units
   distanceUnits?: string
+  // If true, the Code, Name and Country headers can be clicked to sort. The
+  // table only shows the current sort and reports clicks; the host does the
+  // sorting (e.g. through the search) and passes the new sort back in.
+  sortable?: boolean
+  sort?: AirportSort
+  onSortChange?: (sort: AirportSort) => void
 }
 
 // Shared table of airports, used by the From Point and By Territories tabs.
 // Only displays the rows it is given; searching and paging are up to the host.
-export default function AirportResultsTableComponent({ rows, distanceUnits }: Props) {
+export default function AirportResultsTableComponent({ rows, distanceUnits, sortable = false, sort, onSortChange }: Props) {
   const showDistance = distanceUnits !== undefined
+
+  // Clicking the sorted column flips its direction; another column starts ascending
+  const handleHeaderClick = (field: AirportSortField) => {
+    if (!sortable || !onSortChange) {
+      return
+    }
+    const direction = sort?.field === field && sort.direction === 'asc' ? 'desc' : 'asc'
+    onSortChange({ field, direction })
+  }
+
+  // A header cell, clickable and showing an arrow when the table is sortable
+  const header = (label: string, field: AirportSortField, className?: string) => {
+    if (!sortable) {
+      return <th className={className}>{label}</th>
+    }
+    const isSorted = sort?.field === field
+    // Every sortable header has an arrow, hidden unless it is the sorted column,
+    // so the headers keep the same width whichever column is sorted
+    const arrow = isSorted && sort.direction === 'desc' ? '▼' : '▲'
+    const ariaSort = isSorted ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none'
+    return (
+      <th className={`${className ?? ''} sortable`} aria-sort={ariaSort} onClick={() => handleHeaderClick(field)}>
+        {label}<span className={`sort-arrow ${isSorted ? '' : 'sort-arrow-hidden'}`}>{arrow}</span>
+      </th>
+    )
+  }
 
   return (
     <table className={`airport-results-table ${showDistance ? 'with-distance' : ''}`}>
       <thead>
         <tr>
-          <th>Code</th>
-          <th className="col-name">Name</th>
-          <th className="col-country">Country</th>
-          <th className="col-name-country">Name</th>
-          {showDistance && <th>Distance ({distanceUnits})</th>}
+          {header('Code', 'code', 'col-code')}
+          {header('Name', 'name', 'col-name')}
+          {header('Country', 'country', 'col-country')}
+          {/* the combined column sorts by name */}
+          {header('Name', 'name', 'col-name-country')}
+          {showDistance && <th className="col-distance">Distance ({distanceUnits})</th>}
         </tr>
       </thead>
       <tbody>
@@ -36,7 +73,7 @@ export default function AirportResultsTableComponent({ rows, distanceUnits }: Pr
             <td className="col-name">{r.airport.name}</td>
             <td className="col-country">{r.airport.country}</td>
             <td className="col-name-country">{r.airport.name} ({r.airport.country})</td>
-            {showDistance && <td>{Number(r.distance).toFixed(1)}</td>}
+            {showDistance && <td className="col-distance">{Number(r.distance).toFixed(1)}</td>}
           </tr>
         ))}
       </tbody>
