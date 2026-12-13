@@ -36,15 +36,17 @@
 
 
         if(!pathAndQueryInsideApp.startsWith('?path=')) {
-          const targetUrl = pathToSiteRoot + '?path=' + encodeURI(pathAndQueryInsideApp);
+          const targetUrl = pathToSiteRoot + '?path=' + encodeURIComponent(pathAndQueryInsideApp);
           console.log("Request for sub-page of site: performing redirect to ", targetUrl);
           window.location.replace(targetUrl);
           return;
         }
 
-        //ok, supporting deep linking is interesting but we've got other proirities right now,
-        //so for now just redirect to site root and let app load normally
-        window.location.replace(pathToSiteRoot);
+        // Restore the original url in place (no reload), so the router
+        // sees it as if it had been requested directly
+        const restoredPathAndQuery = new URLSearchParams(loc.search).get('path') ?? '';
+        console.log('restoredPathAndQuery=', restoredPathAndQuery);
+        window.history.replaceState(null, '', pathToSiteRoot + restoredPathAndQuery + loc.hash);
         
 
 

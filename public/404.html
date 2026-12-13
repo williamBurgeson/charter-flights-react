@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>charter-flights-react</title>
+    <script type="text/javascript">
+      // Single Page Apps for GitHub Pages
+      // MIT License
+      // https://github.com/rafgraph/spa-github-pages
+      // GitHub Pages serves this page for any path it has no file for, e.g.
+      // /charter-flights-react/airports?tab=point. Redirect to the site root,
+      // carrying the requested path and query in ?path=..., and the script in
+      // index.html restores it before the app starts.
+      // Works out the site root the same way as index.html.
+      (function(loc) {
+        const siteBasePathSegments = loc.hostname.includes('github.io') ? 1 : 0;
+        const baseHostName = loc.protocol + '//' + loc.hostname + (loc.port ? ':' + loc.port : '');
+        const pathToSiteRoot = baseHostName + loc.pathname.split('/').slice(0, 1 + siteBasePathSegments).join('/') + '/';
+
+        const pathAndQueryInsideApp = loc.href.slice(pathToSiteRoot.length);
+        const targetUrl = pathToSiteRoot + '?path=' + encodeURIComponent(pathAndQueryInsideApp);
+        console.log('404: redirecting to ', targetUrl);
+        loc.replace(targetUrl);
+      }(window.location))
+    </script>
+  </head>
+  <body>
+  </body>
+</html>
