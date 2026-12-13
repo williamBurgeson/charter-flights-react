@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import Tabs from '@mui/material/Tabs'
 import Tab from '@mui/material/Tab'
 import Box from '@mui/material/Box'
@@ -12,8 +12,22 @@ function TabPanel({ children, value, index }: { children?: React.ReactNode; valu
   return value === index ? <Box sx={{ p: 2 }}>{children}</Box> : null
 }
 
+// Tab names as they appear in the url (?tab=...), in display order
+const tabNames = ['map', 'territories', 'point']
+const defaultTabIndex = 0
+
 export default function AirportSearchTabPanelComponent() {
-  const [selectedTabIndex, setSelectedTabIndex] = useState(0)
+  const [searchParams, setSearchParams] = useSearchParams()
+
+  const tabIndexFromUrl = tabNames.indexOf(searchParams.get('tab') ?? '')
+  const selectedTabIndex = tabIndexFromUrl === -1 ? defaultTabIndex : tabIndexFromUrl
+
+  const setSelectedTabIndex = (index: number) => {
+    const next = new URLSearchParams(searchParams)
+    next.set('tab', tabNames[index])
+    setSearchParams(next)
+  }
+
   return (
     <div className="airport-search-tab-panel-component">
       <Box className="airport-search-tab-panel-box">
