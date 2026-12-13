@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback, useMemo, useEffect } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import LeafletMapHostComponent, { type MapBoundsPayload, type MarkerSelectPayload } from '../LeafletMapHostComponent'
 import { useContinentSearch } from '../../hooks/useContinentSearch'
 import type { Continent } from '../../models/continent.model'
@@ -8,6 +9,25 @@ import { useAirports } from '../../hooks/data/useAirports'
 import type { Airport } from '../../models/airport.model'
 import type { AirportSearchParams } from '../../hooks/useAirportSearch'
 import type { ContinentCode } from '../../models/continent.model'
+
+// Read a number from the query string; null if missing or not a number
+function readNumber(searchParams: URLSearchParams, name: string): number | null {
+  const raw = searchParams.get(name)
+  if (raw === null || raw === '') return null
+  const n = Number(raw)
+  return Number.isFinite(n) ? n : null
+}
+
+// The map view requested in the query string (?lat=&lon=&zoom=); null for
+// anything missing, so the map host falls back to its defaults
+function readMapViewFromQueryString(searchParams: URLSearchParams) {
+  const lat = readNumber(searchParams, 'lat')
+  const lon = readNumber(searchParams, 'lon')
+  const zoom = readNumber(searchParams, 'zoom')
+
+  const center: GeoPoint | null = lat !== null && lon !== null ? { lat_decimal: lat, lon_decimal: lon } : null
+  return { center, zoom }
+}
 
 export type AirportSelectPayload = {
   airport: Airport | null
@@ -45,6 +65,13 @@ export default function AirportsMapComponent({
   // fast.
   const airportCacheRef = useRef<Map<string, Airport | null>>(new Map())
   const { getByCode: getAirportByCode } = useAirports()
+
+  // Initial map view from the query string (?lat=&lon=&zoom=), read on the
+  // first render only, so later url changes never override the user's panning
+  // and zooming. Kept in state so the values passed to the map host stay the
+  // same object on every render (the host rebuilds the map if they change).
+  const [searchParams] = useSearchParams()
+  const [initialView] = useState(() => readMapViewFromQueryString(searchParams))
 
   useEffect(() => {
     if (selectedCenter !== null) {
@@ -171,7 +198,7 @@ export default function AirportsMapComponent({
 
   return (
     <div className="airports-map-component">
-      <LeafletMapHostComponent mapUpdatedEvent={handleMapUpdated} markers={markers} onMarkerSelect={handleMarkerSelect} />
+      <LeafletMapHostComponent centerGeoPoint={initialView.center} zoom={initialView.zoom} mapUpdatedEvent={handleMapUpdated} markers={markers} onMarkerSelect={handleMarkerSelect} />
     </div>
   )
 }
