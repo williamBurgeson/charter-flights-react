@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback, useMemo, useEffect } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import LeafletMapHostComponent, { type MapBoundsPayload, type MarkerSelectPayload } from '../LeafletMapHostComponent'
 import { useContinentSearch } from '../../hooks/useContinentSearch'
 import type { Continent } from '../../models/continent.model'
@@ -27,6 +27,16 @@ function readMapViewFromQueryString(searchParams: URLSearchParams) {
 
   const center: GeoPoint | null = lat !== null && lon !== null ? { lat_decimal: lat, lon_decimal: lon } : null
   return { center, zoom }
+}
+
+// The given query string with the map view written into it (lat/lon rounded
+// to 4 decimal places, about 10m); any other values are kept
+function writeMapViewToQueryString(queryString: string, center: GeoPoint, zoom: number) {
+  const searchParams = new URLSearchParams(queryString)
+  searchParams.set('lat', center.lat_decimal.toFixed(4))
+  searchParams.set('lon', center.lon_decimal.toFixed(4))
+  searchParams.set('zoom', String(zoom))
+  return searchParams.toString()
 }
 
 export type AirportSelectPayload = {
@@ -73,6 +83,11 @@ export default function AirportsMapComponent({
   const [searchParams] = useSearchParams()
   const [initialView] = useState(() => readMapViewFromQueryString(searchParams))
 
+  // Used to write the current map view back to the url. navigate keeps the same
+  // identity while the path stays the same (unlike setSearchParams, which
+  // changes with every url change and would make the host rebuild the map).
+  const navigate = useNavigate()
+
   useEffect(() => {
     if (selectedCenter !== null) {
       setSelectedCenterState(selectedCenter!)
@@ -108,6 +123,11 @@ export default function AirportsMapComponent({
       // Store center for caller debugging / current position usage
       centerRef.current = b.center
 
+      // Write the current view back to the url, replacing the current history
+      // entry so that panning and zooming don't fill up the back button
+      const search = writeMapViewToQueryString(window.location.search, b.center, b.zoom)
+      navigate({ search }, { replace: true })
+
       // Build airport search params using bounds and the continent codes to narrow the search
       const params: AirportSearchParams = {
         maxLatitude: b.northEast.lat_decimal,
@@ -127,7 +147,7 @@ export default function AirportsMapComponent({
     } catch (e) {
       console.error('AirportsMapComponent: failed to get continents for bounds', e)
     }
-  }, [findContinentsIntersectingRegion, searchAirports])
+  }, [findContinentsIntersectingRegion, searchAirports, navigate])
 
   // Convert domain airports -> marker data for the Leaflet host
   const markers = useMemo(() => {
