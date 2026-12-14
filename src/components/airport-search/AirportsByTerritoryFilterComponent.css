@@ -1,0 +1,69 @@
+/* The filter is a flex column with one overall height limit, so its margins,
+   padding and section titles stay fixed and the open list takes whatever
+   space is left, scrolling inside it. The limit allows for what is above the
+   filter (header, card heading, both tab rows: about 315-330px) and below it
+   (card padding and border: about 70px). border-box so the limit includes the
+   filter's own padding. */
+.search-filter {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  max-height: calc(100dvh - 400px);
+  min-height: 0;
+}
+
+/* Search button, top right */
+.search-filter-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 0.5rem;
+}
+
+.search-filter-sections {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* An open list section takes the space left over. Each of MUI's layers
+   between the section and its list (collapse, wrappers, region) passes the
+   flex layout down, and min-height: 0 lets each of them shrink so the list
+   scrolls rather than pushing past the limit. */
+.search-filter-list-section.Mui-expanded,
+.search-filter-list-section.Mui-expanded .MuiCollapse-root,
+.search-filter-list-section.Mui-expanded .MuiCollapse-wrapper,
+.search-filter-list-section.Mui-expanded .MuiCollapse-wrapperInner,
+.search-filter-list-section.Mui-expanded .MuiAccordion-region {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.search-filter-list-section .MuiAccordionDetails-root {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding-top: 0;
+}
+
+/* compact checkboxes */
+.search-filter-checkbox.MuiListItemIcon-root {
+  min-width: 0;
+}
+
+/* countries grouped by continent: bold italic heading, items indented */
+.search-filter-group {
+  padding: 0;
+}
+.search-filter-group-heading.MuiListSubheader-root {
+  font-weight: 700;
+  font-style: italic;
+  text-align: left;
+  line-height: 2rem;
+  color: #222;
+}
+.search-filter-group-item.MuiListItemButton-root {
+  padding-left: 1.5rem;
+}

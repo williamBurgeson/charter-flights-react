@@ -19,10 +19,18 @@ export interface LatLonBoundsAirportSearchParams {
   minLongitude?: number;
 }
 
+// Text match on the airport itself. Combined with the other filters as an AND:
+// it narrows whatever they return (unlike continents and countries, which add
+// together).
+export interface TextAirportSearchParams {
+  // Part of the airport name or code, case insensitive; blank means no filter
+  nameOrCodeContains?: string;
+}
+
 type SortByAirportFieldsType = Partial<Record<keyof Airport, "asc" | "desc">>;
 
 export interface AirportSearchParams 
-  extends HierarchicalAirportSearchParams, LatLonBoundsAirportSearchParams { 
+  extends HierarchicalAirportSearchParams, LatLonBoundsAirportSearchParams, TextAirportSearchParams { 
   itemsFromBeginning?: number;
   itemsFromEnd?: number;
   pageIndex?: number;
@@ -40,6 +48,22 @@ export interface AirportSearchResult {
 
 function hierarchicalParamsAreEmpty(params: HierarchicalAirportSearchParams): boolean {
   return !params.airportCodes?.length && !params.countryCodes?.length && !params.continentCodes?.length;
+}
+
+function textParamsAreEmpty(params: TextAirportSearchParams): boolean {
+  return !params.nameOrCodeContains?.trim();
+}
+
+// Airports whose name or code contains the text, ignoring case
+function filterAirportsByNameOrCode(airports: Airport[], params: TextAirportSearchParams): Airport[] {
+  if (textParamsAreEmpty(params)) {
+    return airports;
+  }
+
+  const text = params.nameOrCodeContains!.trim().toLowerCase();
+  return airports.filter(a =>
+    a.name.toLowerCase().includes(text) || a.code.toLowerCase().includes(text)
+  );
 }
 
 function latLonBoundsParamsAreEmpty(params: LatLonBoundsAirportSearchParams): boolean {
@@ -249,6 +273,7 @@ export function useAirportSearch() {
 
     if (hierarchicalParamsAreEmpty(params) && 
       latLonBoundsParamsAreEmpty(params) && 
+      textParamsAreEmpty(params) &&
       pagingParamsAreEmpty(params)) {
       // No filters or paging provided, get all airports
 
@@ -267,6 +292,8 @@ export function useAirportSearch() {
     candidateAirports = (await filterAirportsByHierarchicalParams(params, candidateAirports))!
 
     candidateAirports = (await filterAirportsByLatLonBounds(params, candidateAirports))!
+
+    candidateAirports = filterAirportsByNameOrCode(candidateAirports, params);
 
     // IMPORTANT: this functionality is also called from the distance calculator hook,
     // which may want to do filtering before distance calculations and defer sorting/paging
