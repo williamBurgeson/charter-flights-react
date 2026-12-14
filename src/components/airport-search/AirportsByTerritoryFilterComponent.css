@@ -71,3 +71,8 @@
 .search-filter-group-item.MuiListItemButton-root {
   padding-left: 1.5rem;
 }
+
+/* chosen names in a section title's tooltip, one per line, indented */
+.search-filter-tooltip-item {
+  padding-left: 0.75rem;
+}

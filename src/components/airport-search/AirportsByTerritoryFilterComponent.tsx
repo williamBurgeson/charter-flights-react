@@ -3,6 +3,8 @@ import Accordion from '@mui/material/Accordion'
 import AccordionSummary from '@mui/material/AccordionSummary'
 import AccordionDetails from '@mui/material/AccordionDetails'
 import Typography from '@mui/material/Typography'
+import Tooltip from '@mui/material/Tooltip'
+import { blue } from '@mui/material/colors'
 import TextField from '@mui/material/TextField'
 import Button from '@mui/material/Button'
 import List from '@mui/material/List'
@@ -30,10 +32,50 @@ const chosenItemSx = {
 
 const byName = (a: CodeAndName, b: CodeAndName) => a.name.localeCompare(b.name)
 
-// Text for a section title: the names of the chosen items, or nothing
-function describeChosen(chosenCodes: Set<string>, items: CodeAndName[]): string {
-  const names = items.filter((i) => chosenCodes.has(i.code)).map((i) => i.name)
-  return names.length ? `: ${names.join(', ')}` : ''
+// The names of the chosen items, for a section title
+function namesOfChosen(chosenCodes: Set<string>, items: CodeAndName[]): string[] {
+  return items.filter((i) => chosenCodes.has(i.code)).map((i) => i.name)
+}
+
+// The tooltip as a pale blue card (matching the blue of the chosen items),
+// with an arrow pointing at the title
+const tooltipCardSlotProps = {
+  tooltip: {
+    sx: {
+      bgcolor: blue[50],
+      color: blue[900],
+      border: `1px solid ${blue[200]}`,
+      boxShadow: 2,
+      fontSize: '0.85rem',
+      padding: '0.5rem 0.75rem',
+    },
+  },
+  arrow: {
+    sx: {
+      color: blue[50],
+      '&::before': { border: `1px solid ${blue[200]}` },
+    },
+  },
+}
+
+// A section title, e.g. "Continents: Europe, Africa", on one line and cut short
+// with an ellipsis if needed. When something is chosen, a tooltip shows the
+// label with the chosen names on separate lines, on hover, or on a long press
+// on a touch screen.
+function SectionTitle({ label, chosen }: { label: string; chosen: string[] }) {
+  const title = chosen.length ? `${label}: ${chosen.join(', ')}` : label
+  const tooltip = chosen.length ? (
+    <>
+      <strong>{label}</strong>
+      {chosen.map((name) => <div key={name} className="search-filter-tooltip-item">{name}</div>)}
+    </>
+  ) : ''
+
+  return (
+    <Tooltip title={tooltip} arrow slotProps={tooltipCardSlotProps}>
+      <Typography noWrap>{title}</Typography>
+    </Tooltip>
+  )
 }
 
 // A copy of the set with the code added, or removed if it was already there
@@ -86,7 +128,7 @@ export default function AirportsByTerritoryFilterComponent() {
       <div className="search-filter-sections">
         <Accordion disableGutters expanded={openSection === 'nameOrCode'} onChange={handleSectionChange('nameOrCode')}>
           <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-            <Typography noWrap>Name or code{trimmedNameOrCode ? `: ${trimmedNameOrCode}` : ''}</Typography>
+            <SectionTitle label="Name or code" chosen={trimmedNameOrCode ? [trimmedNameOrCode] : []} />
           </AccordionSummary>
           <AccordionDetails>
             <TextField fullWidth size="small" placeholder="e.g. Heathrow or LHR"
@@ -97,7 +139,7 @@ export default function AirportsByTerritoryFilterComponent() {
         <Accordion disableGutters className="search-filter-list-section"
           expanded={openSection === 'continents'} onChange={handleSectionChange('continents')}>
           <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-            <Typography noWrap>Continents{describeChosen(continentCodes, continents)}</Typography>
+            <SectionTitle label="Continents" chosen={namesOfChosen(continentCodes, continents)} />
           </AccordionSummary>
           <AccordionDetails>
             <List dense disablePadding>
@@ -115,7 +157,7 @@ export default function AirportsByTerritoryFilterComponent() {
         <Accordion disableGutters className="search-filter-list-section"
           expanded={openSection === 'countries'} onChange={handleSectionChange('countries')}>
           <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-            <Typography noWrap>Countries and territories{describeChosen(countryCodes, territories)}</Typography>
+            <SectionTitle label="Countries and territories" chosen={namesOfChosen(countryCodes, territories)} />
           </AccordionSummary>
           <AccordionDetails>
             {/* grouped by continent; an item with two continents appears under both */}
