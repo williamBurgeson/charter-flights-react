@@ -3,12 +3,15 @@
    space is left, scrolling inside it. The limit allows for what is above the
    filter (header, card heading, both tab rows: about 315-330px) and below it
    (card padding and border: about 70px). border-box so the limit includes the
-   filter's own padding. */
+   filter's own padding.
+   The limit is never below 450px: enough for the Search button, the three
+   section titles and about 200px of list. On a small phone that means the
+   page scrolls a little, rather than the list becoming too small to use. */
 .search-filter {
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  max-height: calc(100dvh - 400px);
+  max-height: max(calc(100dvh - 400px), 450px);
   min-height: 0;
 }
 
@@ -48,8 +51,9 @@
   padding-top: 0;
 }
 
-/* compact checkboxes */
-.search-filter-checkbox.MuiListItemIcon-root {
+/* section titles stay on one line, cut short with an ellipsis if needed
+   (the title text can only shrink if its flex parent is allowed to) */
+.search-filter .MuiAccordionSummary-content {
   min-width: 0;
 }
 

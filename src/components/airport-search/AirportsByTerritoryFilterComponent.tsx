@@ -8,9 +8,7 @@ import Button from '@mui/material/Button'
 import List from '@mui/material/List'
 import ListSubheader from '@mui/material/ListSubheader'
 import ListItemButton from '@mui/material/ListItemButton'
-import ListItemIcon from '@mui/material/ListItemIcon'
 import ListItemText from '@mui/material/ListItemText'
-import Checkbox from '@mui/material/Checkbox'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import { useContinents } from '../../hooks/data/useContinents'
 import { useTerritories } from '../../hooks/data/useTerritories'
@@ -22,6 +20,13 @@ import './AirportsByTerritoryFilterComponent.css'
 type Section = 'nameOrCode' | 'continents' | 'countries'
 
 type CodeAndName = { code: string; name: string }
+
+// Chosen items are shown in the theme's primary colour with white text,
+// rather than with a checkbox (the same colour as the Search button)
+const chosenItemSx = {
+  '&.Mui-selected': { bgcolor: 'primary.main', color: 'primary.contrastText' },
+  '&.Mui-selected:hover': { bgcolor: 'primary.dark' },
+}
 
 const byName = (a: CodeAndName, b: CodeAndName) => a.name.localeCompare(b.name)
 
@@ -97,10 +102,9 @@ export default function AirportsByTerritoryFilterComponent() {
           <AccordionDetails>
             <List dense disablePadding>
               {continents.map((c) => (
-                <ListItemButton key={c.code} onClick={() => setContinentCodes(toggleCode(continentCodes, c.code))}>
-                  <ListItemIcon className="search-filter-checkbox">
-                    <Checkbox size="small" edge="start" tabIndex={-1} disableRipple checked={continentCodes.has(c.code)} />
-                  </ListItemIcon>
+                <ListItemButton key={c.code} sx={chosenItemSx}
+                  selected={continentCodes.has(c.code)} aria-pressed={continentCodes.has(c.code)}
+                  onClick={() => setContinentCodes(toggleCode(continentCodes, c.code))}>
                   <ListItemText primary={c.name} />
                 </ListItemButton>
               ))}
@@ -123,11 +127,9 @@ export default function AirportsByTerritoryFilterComponent() {
                     {territories
                       .filter((t) => t.continents?.includes(continent.code as ContinentCode))
                       .map((t) => (
-                        <ListItemButton key={t.code} className="search-filter-group-item"
+                        <ListItemButton key={t.code} className="search-filter-group-item" sx={chosenItemSx}
+                          selected={countryCodes.has(t.code)} aria-pressed={countryCodes.has(t.code)}
                           onClick={() => setCountryCodes(toggleCode(countryCodes, t.code))}>
-                          <ListItemIcon className="search-filter-checkbox">
-                            <Checkbox size="small" edge="start" tabIndex={-1} disableRipple checked={countryCodes.has(t.code)} />
-                          </ListItemIcon>
                           <ListItemText primary={t.name} />
                         </ListItemButton>
                       ))}
