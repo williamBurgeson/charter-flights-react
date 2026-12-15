@@ -6,7 +6,15 @@ import './FlightSearchResultsComponent.css'
 import FlightItemDisplayComponent from './FlightItemDisplayComponent'
 import FlightResultsFooterComponent from './FlightResultsFooterComponent'
 
-export default function FlightSearchResultsComponent() {
+type Props = {
+  // Rows per page when the url doesn't give a pageSize (the home page uses 8)
+  defaultPageSize?: number
+}
+
+// The flight list, used by both the Flight Search page and the home page.
+// Reads the page, page size and departure time from the url, with defaults
+// for anything missing, so it also works on a page with no query string.
+export default function FlightSearchResultsComponent({ defaultPageSize = 6 }: Props) {
   const { getQuery } = useFlightQueryParams()
 
   const { searchFlights } = useFlightSearch()
@@ -16,12 +24,12 @@ export default function FlightSearchResultsComponent() {
 
   const applyQueryParams = useCallback((snapshot: FlightQuery): FlightSearchParams => {
     if (snapshot.pageSize === undefined) {
-      snapshot.pageSize = 6
+      snapshot.pageSize = defaultPageSize
     }
     if (snapshot.page === undefined) {
       snapshot.page = 1
     }
-    if (snapshot.departFrom === 'now') {
+    if (snapshot.departFrom === undefined || snapshot.departFrom === 'now') {
       snapshot.departFrom = new Date().toISOString()
     }
     const params: FlightSearchParams = {}
@@ -30,7 +38,7 @@ export default function FlightSearchResultsComponent() {
     params.departureDateFrom = new Date(snapshot.departFrom!)
 
     return params
-  }, [])
+  }, [defaultPageSize])
 
   // Page_Load: run initialization side-effects once on mount
   const Page_Load = useCallback(() => {
@@ -48,9 +56,17 @@ export default function FlightSearchResultsComponent() {
     Page_Load()
   }, [Page_Load])
 
+  if (flightsToDisplay === null) {
+    return <div className="flight-search-results">Loading flight search results...</div>
+  }
+
+  if (flightsToDisplay.flights.length === 0) {
+    return <div className="flight-search-results">No flights found matching the search criteria.</div>
+  }
+
   return (
     <div className={`flight-search-results`}>
-      {flightsToDisplay?.flights.map((flight, index) => {
+      {flightsToDisplay.flights.map((flight, index) => {
         return (
           <FlightItemDisplayComponent key={index} flight={flight} />
         )

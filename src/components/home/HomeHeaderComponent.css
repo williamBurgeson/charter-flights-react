@@ -1,0 +1,24 @@
+/* navy heading (MUI blue[900]), darker than the blue top bar so it reads as a
+   heading rather than a button */
+.home-header h1 {
+  color: #0d47a1;
+}
+
+/* muted slate grey tagline (MUI blueGrey[600]), so it sits quietly under the
+   heading */
+.home-header-tagline {
+  font-style: italic;
+  color: #546e7a;
+}
+
+/* short accent line in the app's main blue (#1976d2, the top bar and
+   buttons) under the tagline, separating the header from the flight list */
+.home-header::after {
+  content: "";
+  display: block;
+  width: 40px;
+  height: 3px;
+  margin: 0 auto 1rem;
+  border-radius: 2px;
+  background: #1976d2;
+}
