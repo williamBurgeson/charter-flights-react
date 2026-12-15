@@ -19,7 +19,11 @@ export default function AirportsByTerritoryComponent() {
         </Tabs>
       </div>
 
-      {selectedTabIndex === 0 && <AirportsByTerritoryFilterComponent onSearch={() => setSelectedTabIndex(1)} />}
+      {/* Filter stays mounted, just hidden, while Results shows, so an unsearched
+          draft filter keeps its state when switching between the tabs */}
+      <div hidden={selectedTabIndex !== 0}>
+        <AirportsByTerritoryFilterComponent onSearch={() => setSelectedTabIndex(1)} />
+      </div>
       {selectedTabIndex === 1 && <AirportsByTerritoryResultsComponent />}
     </div>
   )

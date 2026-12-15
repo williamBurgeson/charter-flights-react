@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
-import { readNumber } from '../../utils/query-string-utils'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { readNumber, splitCodes, toQueryString } from '../../utils/query-string-utils'
 import { currentPageVisitState } from '../../utils/page-visit'
 import { useAirportSearch, type AirportSearchResult } from '../../hooks/useAirportSearch'
 import AirportResultsTableComponent, { type AirportSort, type AirportSortField } from './AirportResultsTableComponent'
@@ -30,16 +30,11 @@ function readSortFromQueryString(searchParams: URLSearchParams): AirportSort {
   return { field, direction }
 }
 
-// A comma-separated list of codes from the url (e.g. ?countries=FR,UK) as a
-// list; empty if blank. Unknown codes simply match nothing.
-function splitCodes(value: string): string[] {
-  return value.split(',').map((c) => c.trim()).filter((c) => c !== '')
-}
-
 export default function AirportsByTerritoryResultsComponent() {
   const { searchAirports } = useAirportSearch()
   // The page always follows the url, so Back and Forward step through pages
-  const [searchParams, setSearchParams] = useSearchParams()
+  const [searchParams] = useSearchParams()
+  const navigate = useNavigate()
   const pageIndex = readPageIndexFromQueryString(searchParams)
   const sort = readSortFromQueryString(searchParams)
 
@@ -52,7 +47,7 @@ export default function AirportsByTerritoryResultsComponent() {
   const goToPage = (newPageIndex: number) => {
     const next = new URLSearchParams(searchParams)
     next.set('page', String(newPageIndex + 1))
-    setSearchParams(next, { state: currentPageVisitState() })
+    navigate({ search: toQueryString(next) }, { state: currentPageVisitState() })
   }
 
   // A new sort is a new history entry too, and goes back to the first page
@@ -61,7 +56,7 @@ export default function AirportsByTerritoryResultsComponent() {
     next.set('sort', newSort.field)
     next.set('dir', newSort.direction)
     next.delete('page')
-    setSearchParams(next, { state: currentPageVisitState() })
+    navigate({ search: toQueryString(next) }, { state: currentPageVisitState() })
   }
 
   const [results, setResults] = useState<AirportSearchResult | null>(null)

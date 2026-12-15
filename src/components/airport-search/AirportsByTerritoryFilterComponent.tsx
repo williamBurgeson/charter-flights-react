@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { currentPageVisitState } from '../../utils/page-visit'
+import { splitCodes, toQueryString } from '../../utils/query-string-utils'
 import Accordion from '@mui/material/Accordion'
 import AccordionSummary from '@mui/material/AccordionSummary'
 import AccordionDetails from '@mui/material/AccordionDetails'
@@ -106,7 +107,8 @@ type Props = {
 }
 
 export default function AirportsByTerritoryFilterComponent({ onSearch }: Props) {
-  const [searchParams, setSearchParams] = useSearchParams()
+  const [searchParams] = useSearchParams()
+  const navigate = useNavigate()
 
   const { getAll: getAllContinents } = useContinents()
   const { getAll: getAllTerritories } = useTerritories()
@@ -122,11 +124,14 @@ export default function AirportsByTerritoryFilterComponent({ onSearch }: Props) 
   }, [getAllContinents, getAllTerritories])
 
   const [openSection, setOpenSection] = useState<Section | false>('nameOrCode')
-  const [nameOrCode, setNameOrCode] = useState('')
-  const [continentCodes, setContinentCodes] = useState<Set<string>>(new Set())
+  // The draft filter: starts from the filter last searched (in the url) and is
+  // only written back to the url by Search. The parent keeps this component
+  // mounted while Results is showing, so a draft survives switching tabs.
+  const [nameOrCode, setNameOrCode] = useState(() => searchParams.get('q') ?? '')
+  const [continentCodes, setContinentCodes] = useState(() => new Set(splitCodes(searchParams.get('continents') ?? '')))
   // One set for countries and territories: an item listed under two
   // continents (e.g. Turkey) shows as ticked in both places
-  const [countryCodes, setCountryCodes] = useState<Set<string>>(new Set())
+  const [countryCodes, setCountryCodes] = useState(() => new Set(splitCodes(searchParams.get('countries') ?? '')))
 
   const handleSectionChange = (section: Section) => (_: unknown, isExpanded: boolean) => {
     setOpenSection(isExpanded ? section : false)
@@ -141,7 +146,7 @@ export default function AirportsByTerritoryFilterComponent({ onSearch }: Props) 
     setOrDelete(next, 'continents', [...continentCodes].sort().join(','))
     setOrDelete(next, 'countries', [...countryCodes].sort().join(','))
     next.delete('page')
-    setSearchParams(next, { state: currentPageVisitState() })
+    navigate({ search: toQueryString(next) }, { state: currentPageVisitState() })
     onSearch?.()
   }
 

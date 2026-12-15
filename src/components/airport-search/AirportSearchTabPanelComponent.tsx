@@ -1,4 +1,5 @@
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { toQueryString } from '../../utils/query-string-utils'
 import { currentPageVisitState } from '../../utils/page-visit'
 import Tabs from '@mui/material/Tabs'
 import Tab from '@mui/material/Tab'
@@ -18,7 +19,8 @@ const tabNames = ['map', 'territories', 'point']
 const defaultTabIndex = 0
 
 export default function AirportSearchTabPanelComponent() {
-  const [searchParams, setSearchParams] = useSearchParams()
+  const [searchParams] = useSearchParams()
+  const navigate = useNavigate()
 
   const tabIndexFromUrl = tabNames.indexOf(searchParams.get('tab') ?? '')
   const selectedTabIndex = tabIndexFromUrl === -1 ? defaultTabIndex : tabIndexFromUrl
@@ -26,7 +28,7 @@ export default function AirportSearchTabPanelComponent() {
   const setSelectedTabIndex = (index: number) => {
     const next = new URLSearchParams(searchParams)
     next.set('tab', tabNames[index])
-    setSearchParams(next, { state: currentPageVisitState() })
+    navigate({ search: toQueryString(next) }, { state: currentPageVisitState() })
   }
 
   return (

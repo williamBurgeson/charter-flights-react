@@ -9,7 +9,7 @@ import { useAirports } from '../../hooks/data/useAirports'
 import type { Airport } from '../../models/airport.model'
 import type { AirportSearchParams } from '../../hooks/useAirportSearch'
 import type { ContinentCode } from '../../models/continent.model'
-import { readNumber } from '../../utils/query-string-utils'
+import { readNumber, toQueryString } from '../../utils/query-string-utils'
 import { currentPageVisitState } from '../../utils/page-visit'
 
 // Zoom used when the query string gives a centre but no zoom: roughly country
@@ -39,7 +39,7 @@ function writeMapViewToQueryString(queryString: string, center: GeoPoint, zoom: 
   searchParams.set('lat', center.lat_decimal.toFixed(4))
   searchParams.set('lon', center.lon_decimal.toFixed(4))
   searchParams.set('zoom', String(zoom))
-  return searchParams.toString()
+  return toQueryString(searchParams)
 }
 
 export type AirportSelectPayload = {
