@@ -97,7 +97,8 @@ export default function CurrentPositionSelectorComponent({
         }
         setModalIsOpen(false);
       }} 
-      onZoomChanged={(z) => zoomRef.current = z.zoom} />  
+      onZoomChanged={(z) => zoomRef.current = z.zoom}
+      onClose={() => setModalIsOpen(false)} />  
     </div>
   )
 }
