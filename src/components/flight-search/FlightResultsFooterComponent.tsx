@@ -42,7 +42,10 @@ export default function FlightResultsFooterComponent({ searchResults, searchPara
       for (const [k, v] of Object.entries(explicit)) sp.set(k, v)
       // set departFrom using helper
       const canonicalDepartFrom = getCanonicalDepartFrom(q, searchParams)
-      if (canonicalDepartFrom && !sp.has('departFrom')) sp.set('departFrom', canonicalDepartFrom)
+      // Always the fixed time, even if the url already has departFrom: it may be
+      // 'now', which would otherwise be carried to the next page and give a
+      // later starting time there, shifting the list between pages
+      if (canonicalDepartFrom) sp.set('departFrom', canonicalDepartFrom)
       sp.set('page', String(targetPage))
       sp.set('tab', 'results')
       navigate({ pathname: '/flight-search', search: `?${sp.toString()}` }, { state: currentPageVisitState() })
