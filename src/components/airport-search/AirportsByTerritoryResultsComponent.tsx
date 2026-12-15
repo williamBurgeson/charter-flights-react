@@ -5,6 +5,7 @@ import { currentPageVisitState } from '../../utils/page-visit'
 import { useAirportSearch, type AirportSearchResult } from '../../hooks/useAirportSearch'
 import AirportResultsTableComponent, { type AirportSort, type AirportSortField } from './AirportResultsTableComponent'
 import PagingComponent from '../common/PagingComponent'
+import type { ContinentCode } from '../../models/continent.model'
 
 const pageSize = 10
 
@@ -29,12 +30,23 @@ function readSortFromQueryString(searchParams: URLSearchParams): AirportSort {
   return { field, direction }
 }
 
+// A comma-separated list of codes from the url (e.g. ?countries=FR,UK) as a
+// list; empty if blank. Unknown codes simply match nothing.
+function splitCodes(value: string): string[] {
+  return value.split(',').map((c) => c.trim()).filter((c) => c !== '')
+}
+
 export default function AirportsByTerritoryResultsComponent() {
   const { searchAirports } = useAirportSearch()
   // The page always follows the url, so Back and Forward step through pages
   const [searchParams, setSearchParams] = useSearchParams()
   const pageIndex = readPageIndexFromQueryString(searchParams)
   const sort = readSortFromQueryString(searchParams)
+
+  // The filter written by the Filter tab's Search button
+  const nameOrCode = searchParams.get('q') ?? ''
+  const continentsParam = searchParams.get('continents') ?? ''
+  const countriesParam = searchParams.get('countries') ?? ''
 
   // Each page is a new history entry; other values in the url are kept
   const goToPage = (newPageIndex: number) => {
@@ -54,17 +66,24 @@ export default function AirportsByTerritoryResultsComponent() {
 
   const [results, setResults] = useState<AirportSearchResult | null>(null)
 
-  // No filter yet, so this searches all airports, a page at a time
-  // (the effect depends on the sort's field and direction, not the sort object,
-  // which is new on every render)
+  // Search a page at a time with the filter, if any (none means all airports).
+  // The effect depends on plain values (strings, numbers), not on objects or
+  // lists, which are new on every render and would make it run every time.
   const { field: sortField, direction: sortDirection } = sort
   useEffect(() => {
     const load = async () => {
-      const r = await searchAirports({ pageIndex, pageSize, sortByAirportFields: { [sortField]: sortDirection } })
+      const r = await searchAirports({
+        nameOrCodeContains: nameOrCode,
+        continentCodes: splitCodes(continentsParam) as ContinentCode[],
+        countryCodes: splitCodes(countriesParam),
+        pageIndex,
+        pageSize,
+        sortByAirportFields: { [sortField]: sortDirection },
+      })
       setResults(r)
     }
     load()
-  }, [searchAirports, pageIndex, sortField, sortDirection])
+  }, [searchAirports, pageIndex, sortField, sortDirection, nameOrCode, continentsParam, countriesParam])
 
   if (results === null) {
     return <div className="airports-by-territory-results">Loading airports...</div>
