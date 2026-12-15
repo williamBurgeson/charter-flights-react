@@ -29,8 +29,10 @@ export default function CurrentPositionSelectorComponent({
 
   const { getCurrrentLocation } = useDistanceCalculator();
 
-  const northSouth = useCallback(() => referencePosoition?.lat_decimal ?? defaultLatitude >= 0 ? 'N' : 'S', [referencePosoition])
-  const eastWest = useCallback(() => referencePosoition?.lon_decimal ?? defaultLongitude >= 0 ? 'E' : 'W', [referencePosoition])
+  // The brackets matter: without them JavaScript reads `a ?? b >= 0 ? x : y`
+  // as `(a ?? (b >= 0)) ? x : y`, which gives N and E for any non-zero position
+  const northSouth = useCallback(() => (referencePosoition?.lat_decimal ?? defaultLatitude) >= 0 ? 'N' : 'S', [referencePosoition])
+  const eastWest = useCallback(() => (referencePosoition?.lon_decimal ?? defaultLongitude) >= 0 ? 'E' : 'W', [referencePosoition])
 
   const applySelection = () => {
     const payload = { lat_decimal: referencePosoition?.lat_decimal ?? defaultLatitude, lon_decimal: referencePosoition?.lon_decimal ?? defaultLongitude }
