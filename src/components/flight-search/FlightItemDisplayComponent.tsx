@@ -1,12 +1,13 @@
 import { useCallback } from "react"
 import type { Flight } from "../../models/flight.model"
 
+// No key prop here: React reserves key for itself and never passes it to the
+// component. Lists of these set key on <FlightItemDisplayComponent key=...>.
 type Props = {
   flight: Flight
-  key: number
 }
 
-export default function FlightItemDisplayComponent({ flight, key }: Props) {
+export default function FlightItemDisplayComponent({ flight }: Props) {
 
   // Quick helper to shorten verbose airport names in the UI.
   // Rules applied:
@@ -41,7 +42,7 @@ export default function FlightItemDisplayComponent({ flight, key }: Props) {
   }, [])
 
   return (
-    <div key={key} className="table-row">
+    <div className="table-row">
       <div className="airport">
         <div className="airport-code">{flight.originAirportCode}</div>
         <div className="airport-name">{shortenAirportName(flight.originAirportName)}</div>
