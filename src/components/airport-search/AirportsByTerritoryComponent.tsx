@@ -19,7 +19,7 @@ export default function AirportsByTerritoryComponent() {
         </Tabs>
       </div>
 
-      {selectedTabIndex === 0 && <AirportsByTerritoryFilterComponent />}
+      {selectedTabIndex === 0 && <AirportsByTerritoryFilterComponent onSearch={() => setSelectedTabIndex(1)} />}
       {selectedTabIndex === 1 && <AirportsByTerritoryResultsComponent />}
     </div>
   )

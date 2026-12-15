@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { currentPageVisitState } from '../../utils/page-visit'
 import Accordion from '@mui/material/Accordion'
 import AccordionSummary from '@mui/material/AccordionSummary'
 import AccordionDetails from '@mui/material/AccordionDetails'
@@ -89,7 +91,23 @@ function toggleCode(codes: Set<string>, code: string): Set<string> {
   return next
 }
 
-export default function AirportsByTerritoryFilterComponent() {
+// Set a value in the url, or remove it if blank
+function setOrDelete(searchParams: URLSearchParams, name: string, value: string) {
+  if (value) {
+    searchParams.set(name, value)
+  } else {
+    searchParams.delete(name)
+  }
+}
+
+type Props = {
+  // Called after Search has written the filter to the url, e.g. to show Results
+  onSearch?: () => void
+}
+
+export default function AirportsByTerritoryFilterComponent({ onSearch }: Props) {
+  const [searchParams, setSearchParams] = useSearchParams()
+
   const { getAll: getAllContinents } = useContinents()
   const { getAll: getAllTerritories } = useTerritories()
   const [continents, setContinents] = useState<Continent[]>([])
@@ -114,8 +132,18 @@ export default function AirportsByTerritoryFilterComponent() {
     setOpenSection(isExpanded ? section : false)
   }
 
-  // Wired up in the next step: write the filter to the url and show Results
-  const handleSearch = () => {}
+  // Write the filter to the url (?q=&continents=EU,AF&countries=FR,UK), keeping
+  // the sort, and go back to the first page; a new history entry, so Back
+  // returns to the previous search. Then let the parent show the results.
+  const handleSearch = () => {
+    const next = new URLSearchParams(searchParams)
+    setOrDelete(next, 'q', nameOrCode.trim())
+    setOrDelete(next, 'continents', [...continentCodes].sort().join(','))
+    setOrDelete(next, 'countries', [...countryCodes].sort().join(','))
+    next.delete('page')
+    setSearchParams(next, { state: currentPageVisitState() })
+    onSearch?.()
+  }
 
   const trimmedNameOrCode = nameOrCode.trim()
 
@@ -146,7 +174,7 @@ export default function AirportsByTerritoryFilterComponent() {
               {continents.map((c) => (
                 <ListItemButton key={c.code} sx={chosenItemSx}
                   selected={continentCodes.has(c.code)} aria-pressed={continentCodes.has(c.code)}
-                  onClick={() => setContinentCodes(toggleCode(continentCodes, c.code))}>
+                  onClick={() => setContinentCodes((prev) => toggleCode(prev, c.code))}>
                   <ListItemText primary={c.name} />
                 </ListItemButton>
               ))}
@@ -171,7 +199,7 @@ export default function AirportsByTerritoryFilterComponent() {
                       .map((t) => (
                         <ListItemButton key={t.code} className="search-filter-group-item" sx={chosenItemSx}
                           selected={countryCodes.has(t.code)} aria-pressed={countryCodes.has(t.code)}
-                          onClick={() => setCountryCodes(toggleCode(countryCodes, t.code))}>
+                          onClick={() => setCountryCodes((prev) => toggleCode(prev, t.code))}>
                           <ListItemText primary={t.name} />
                         </ListItemButton>
                       ))}
