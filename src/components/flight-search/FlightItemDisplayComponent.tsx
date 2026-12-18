@@ -41,13 +41,26 @@ export default function FlightItemDisplayComponent({ flight }: Props) {
     return `${day}/${month}/${year} ${hours}:${minutes}`
   }, [])
 
+  // As above without the year, DD/MM HH:mm, for the arrival under the departure
+  const formatDateNoYear = useCallback((d: Date) => {
+    if (!d) return ''
+    const day = String(d.getDate()).padStart(2, '0')
+    const month = String(d.getMonth() + 1).padStart(2, '0')
+    const hours = String(d.getHours()).padStart(2, '0')
+    const minutes = String(d.getMinutes()).padStart(2, '0')
+    return `${day}/${month} ${hours}:${minutes}`
+  }, [])
+
   return (
     <div className="table-row">
       <div className="airport">
         <div className="airport-code">{flight.originAirportCode}</div>
         <div className="airport-name">{shortenAirportName(flight.originAirportName)}</div>
       </div>
-      <div className="date">{formatDateShort(flight.departureTime)}</div>
+      <div className="date">
+        <div className="date-departure">{formatDateShort(flight.departureTime)}</div>
+        <div className="date-arrival">ETA {formatDateNoYear(flight.arrivalTime)}</div>
+      </div>
       <div className="airport dest">
         <div className="airport-code">{flight.destinationAirportCode}</div>
         <div className="airport-name">{shortenAirportName(flight.destinationAirportName)}</div>

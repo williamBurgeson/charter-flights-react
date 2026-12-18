@@ -330,6 +330,13 @@ header {
   text-align: center;
 }
 
+/* estimated arrival, under the departure: smaller and quieter */
+.date-arrival {
+  font-size: 0.8em;
+  color: #555;
+  margin-top: 0.15rem;
+}
+
 .pagination {
   text-align: center;
   margin-top: 1rem;
