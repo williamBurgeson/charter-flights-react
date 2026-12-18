@@ -6,6 +6,9 @@ import type { Flight } from '../models/flight.model';
 export interface FlightSearchParams {
   airportFromSearchParams?: AirportSearchParams;
   airportToSearchParams?: AirportSearchParams;
+  // Flights that depart from or arrive at one of these airports. Combined with
+  // from and to as an AND
+  airportEitherSearchParams?: AirportSearchParams;
   departureDateFrom?: Date;
   departureDateTo?: Date;
   arrivalDateFrom?: Date;
@@ -36,6 +39,14 @@ export function useFlightSearch() {
     const candidateAirportCodesTo = candidateAirportsTo.airports.map(a => a.code);
 
     let candidateFlights = await filterByAirportCodes(candidateAirportCodesFrom, candidateAirportCodesTo, true);
+
+    if (params.airportEitherSearchParams) {
+      const candidateAirportsEither = await searchAirports(params.airportEitherSearchParams);
+      const candidateAirportCodesEither = new Set(candidateAirportsEither.airports.map(a => a.code));
+      candidateFlights = candidateFlights.filter(f =>
+        candidateAirportCodesEither.has(f.originAirportCode) || candidateAirportCodesEither.has(f.destinationAirportCode)
+      );
+    }
 
     if (params.departureDateFrom) {
       candidateFlights = candidateFlights.filter(f => f.departureTime >= params.departureDateFrom!);
