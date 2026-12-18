@@ -204,19 +204,16 @@ export function useAirportSearch() {
     const candidateTerritories = await getCandidateCountries(params);
 
     if (candidateAirports !== null) {
-      if (candidateTerritories !== null) {
-        candidateAirports = candidateAirports.filter(a =>
-          candidateTerritories.some(t => t.code === a.country)
-        );
-      }
+      // Airport codes add to the continents and countries (a union), so
+      // "France and LHR" gives the French airports plus Heathrow
+      const territoryCodes = candidateTerritories === null
+        ? null
+        : new Set(candidateTerritories.map(t => t.code));
 
-      if (params.airportCodes?.length) {
-        candidateAirports = candidateAirports.filter(a =>
-          params.airportCodes!.includes(a.code)
-        );
-
-        return candidateAirports;
-      }
+      return candidateAirports.filter(a =>
+        (territoryCodes?.has(a.country) ?? false) ||
+        (params.airportCodes?.includes(a.code) ?? false)
+      );
     }
 
     if (candidateTerritories !== null) {
