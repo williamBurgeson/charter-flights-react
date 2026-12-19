@@ -1,9 +1,9 @@
 import { useState, useCallback, useEffect } from 'react'
-import Button from '@mui/material/Button'
 import AirportsMapComponent, { type AirportSelectPayload } from '../components/airport-search/AirportsMapComponent'
 import AirportResultsTableComponent from '../components/airport-search/AirportResultsTableComponent'
 import PagingComponent from '../components/common/PagingComponent'
 import NearestAirportsComponent from '../components/airport-search/NearestAirportsComponent'
+import SelectedAirportsComponent from '../components/airport-search/SelectedAirportsComponent'
 import { useAirportSearch, type AirportSearchResult } from '../hooks/useAirportSearch'
 import type { Airport } from '../models/airport.model'
 
@@ -25,6 +25,10 @@ export function EmptyPage() {
     setSelectedAirportCodes(prev =>
       prev.includes(code) ? prev.filter(c => c !== code) : [...prev, code]
     )
+  }, [])
+
+  const removeAirport = useCallback((code: string) => {
+    setSelectedAirportCodes(prev => prev.filter(c => c !== code))
   }, [])
 
   const handleSelectedAirport = useCallback((p: AirportSelectPayload) => {
@@ -61,15 +65,11 @@ export function EmptyPage() {
         showAirportPopups={false}
         onSelectedAirport={handleSelectedAirport}
       />
-      <p>Selected: {selectedAirportCodes.length ? selectedAirportCodes.join(', ') : 'none'}</p>
-      <Button
-        variant="outlined"
-        size="small"
-        disabled={!selectedAirportCodes.length}
-        onClick={() => setSelectedAirportCodes([])}
-      >
-        Clear airports
-      </Button>
+      <SelectedAirportsComponent
+        airportCodes={selectedAirportCodes}
+        onRemove={removeAirport}
+        onClear={() => setSelectedAirportCodes([])}
+      />
 
       <h3>UK airports</h3>
       {results === null

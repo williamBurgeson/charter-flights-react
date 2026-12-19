@@ -1,0 +1,15 @@
+/* Chips wrap onto further lines as the pot grows; the Clear button follows the
+   last chip */
+.selected-airports {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  margin: 0.75rem 0;
+}
+
+.selected-airports-none {
+  color: #777;
+  font-style: italic;
+}
