@@ -34,6 +34,7 @@ export default function LeafletMapHostComponent({
   zoom = null,
   mapUpdatedEvent,
   markers,
+  selectedMarkerIds,
   onMarkerSelect,
   onMapClick,
   onZoomChanged
@@ -42,6 +43,8 @@ export default function LeafletMapHostComponent({
   zoom?: number | null
   mapUpdatedEvent?: MapBoundsCallback
   markers?: MarkerData[]
+  // Ids (as in MarkerData.id) of the markers to draw as selected
+  selectedMarkerIds?: string[]
   onMarkerSelect?: (p: MarkerSelectPayload) => void
   onMapClick?: MapClickCallback
   onZoomChanged?: ZoomChangedCallback
@@ -53,6 +56,8 @@ export default function LeafletMapHostComponent({
   const clusterGroupRef = useRef<L.FeatureGroup | null>(null)
   const markersRef = useRef<MarkerData[] | undefined>(undefined)
   markersRef.current = markers
+  const selectedMarkerIdsRef = useRef<string[] | undefined>(undefined)
+  selectedMarkerIdsRef.current = selectedMarkerIds
 
   // Helper to (re)render markers onto the map. Extracted so we can call it
   // both after map initialization and when the `markers` prop changes.
@@ -118,8 +123,10 @@ export default function LeafletMapHostComponent({
     }
   }, [onZoomChanged])
 
-  const renderMarkers = useCallback((map: L.Map, markers?: MarkerData[]) => {
+  const renderMarkers = useCallback((map: L.Map, markers?: MarkerData[], selectedMarkerIds?: string[]) => {
     if (!map) return
+
+    const selectedIds = new Set(selectedMarkerIds ?? [])
 
     console.log('LeafletMapHostComponent: renderMarkers start; incoming markers length', markers?.length ?? 0)
 
@@ -133,7 +140,11 @@ export default function LeafletMapHostComponent({
       console.log('LeafletMapHostComponent: rendering markers count', markers.length)
       const clusterGroup = L.markerClusterGroup()
       markers.forEach(m => {
-        const mk = L.marker([m.lat, m.lon], { icon: new L.Icon.Default() })
+        // Selected markers use the same pin with a class that recolours it (see the CSS)
+        const icon = selectedIds.has(m.id)
+          ? new L.Icon.Default({ className: 'map-marker-selected' })
+          : new L.Icon.Default()
+        const mk = L.marker([m.lat, m.lon], { icon })
         if (m.popupHtml) mk.bindPopup(m.popupHtml)
         if (m.title) mk.bindTooltip(m.title)
 
@@ -185,7 +196,7 @@ export default function LeafletMapHostComponent({
 
     // If markers were provided before the map initialized, render them now using the ref
     try {
-      renderMarkers(map, markersRef.current)
+      renderMarkers(map, markersRef.current, selectedMarkerIdsRef.current)
     } catch {
       // swallow - rendering markers is best-effort
     }
@@ -230,19 +241,21 @@ export default function LeafletMapHostComponent({
     }
   }, [centerGeoPoint, zoom, mapUpdatedEvent, renderMarkers, handleMapClick, handleZoomEnd])
 
-  // Update markers when the markers prop changes
+  // Update markers when the markers or the selection change. The parent should
+  // keep selectedMarkerIds stable (state or memo), as a new array each render
+  // would redraw the markers each render
   useEffect(() => {
     if (!mapRef.current) return
     const host = mapRef.current as unknown as { __leafletMap?: L.Map }
     const map = host.__leafletMap
     if (!map) return
 
-    renderMarkers(map, markers)
+    renderMarkers(map, markers, selectedMarkerIds)
 
     return () => {
       // we keep layer for reuse; it will be cleared on next update
     }
-  }, [markers, renderMarkers])
+  }, [markers, selectedMarkerIds, renderMarkers])
 
   return <div className="leaflet-map-container" ref={mapRef} aria-label="world map" />
 }

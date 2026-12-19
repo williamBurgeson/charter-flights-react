@@ -6,6 +6,11 @@
   box-shadow: 0 2px 8px rgba(0,0,0,0.15);
 }
 
+/* Selected markers: the default blue pin turned orange-red */
+.leaflet-marker-icon.map-marker-selected {
+  filter: hue-rotate(160deg) saturate(1.6);
+}
+
 /* On very wide screens allow full-bleed feel */
 @media (min-width: 1400px) {
   .map-container {
