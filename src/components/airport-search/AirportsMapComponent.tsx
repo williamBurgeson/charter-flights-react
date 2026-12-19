@@ -25,6 +25,7 @@ export default function AirportsMapComponent({
   initialZoom = null,
   onViewChanged,
   selectedAirportCodes,
+  showAirportPopups = true,
   selectedCenter,
   onSelectedAirport 
 }: { 
@@ -37,6 +38,10 @@ export default function AirportsMapComponent({
   // Codes of the airports to show as selected; leave out for none. Keep the
   // array stable (state or memo): a new array each render redraws the markers
   selectedAirportCodes?: string[]
+  // Whether clicking an airport opens a bubble with its name and code. Turn
+  // off where a click means something else (such as selecting it); the name
+  // still shows on hover
+  showAirportPopups?: boolean
   selectedCenter?: GeoPoint | null
   onSelectedAirport?: (p: AirportSelectPayload) => void 
 } = {}) {
@@ -139,8 +144,14 @@ export default function AirportsMapComponent({
 
   // Convert domain airports -> marker data for the Leaflet host
   const markers = useMemo(() => {
-    return airportsInView.map(a => ({ id: a.code, lat: a.lat_decimal, lon: a.lon_decimal, title: a.name, popupHtml: `<strong>${a.name}</strong><br/>${a.code}` }))
-  }, [airportsInView])
+    return airportsInView.map(a => ({
+      id: a.code,
+      lat: a.lat_decimal,
+      lon: a.lon_decimal,
+      title: a.name,
+      popupHtml: showAirportPopups ? `<strong>${a.name}</strong><br/>${a.code}` : undefined,
+    }))
+  }, [airportsInView, showAirportPopups])
 
   // Helper to determine whether a lat/lon lies within a GeoRegion. Handles
   // the antimeridian case where southWest.lon > northEast.lon.
