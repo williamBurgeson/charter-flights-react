@@ -31,8 +31,8 @@ export type ZoomChangedCallback = (p: ZoomChangedPayload) => void
 // The parts of the plugin's cluster object we use (our typings for the plugin are minimal)
 type MarkerClusterLike = { getChildCount(): number; getAllChildMarkers(): L.Marker[] }
 
-// Same icon as the plugin's default (size class and count), plus a class that
-// draws a ring when the cluster holds at least one selected marker
+// Same icon as the plugin's default (size class and count). When the cluster
+// holds selected markers it also gets a ring and a badge with how many
 function createClusterIcon(cluster: MarkerClusterLike, selectedMarkers: Set<L.Marker>): L.DivIcon {
   const childCount = cluster.getChildCount()
 
@@ -40,12 +40,22 @@ function createClusterIcon(cluster: MarkerClusterLike, selectedMarkers: Set<L.Ma
   if (childCount < 100) sizeClass = 'marker-cluster-medium'
   if (childCount < 10) sizeClass = 'marker-cluster-small'
 
-  let className = `marker-cluster ${sizeClass}`
-  if (selectedMarkers.size && cluster.getAllChildMarkers().some(m => selectedMarkers.has(m))) {
-    className += ' marker-cluster-has-selected'
+  const html = `<div><span>${childCount}</span></div>`
+  const className = `marker-cluster ${sizeClass}`
+
+  const selectedCount = selectedMarkers.size
+    ? cluster.getAllChildMarkers().filter(m => selectedMarkers.has(m)).length
+    : 0
+
+  if (selectedCount === 0) {
+    return L.divIcon({ html, className, iconSize: L.point(40, 40) })
   }
 
-  return L.divIcon({ html: `<div><span>${childCount}</span></div>`, className, iconSize: L.point(40, 40) })
+  return L.divIcon({
+    html: `${html}<span class="marker-cluster-selected-count">${selectedCount}</span>`,
+    className: `${className} marker-cluster-has-selected`,
+    iconSize: L.point(40, 40),
+  })
 }
 
 
