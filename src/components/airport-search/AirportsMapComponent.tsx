@@ -1,5 +1,4 @@
 import { useState, useRef, useCallback, useMemo, useEffect } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
 import LeafletMapHostComponent, { type MapBoundsPayload, type MarkerSelectPayload } from '../LeafletMapHostComponent'
 import { useContinentSearch } from '../../hooks/useContinentSearch'
 import type { Continent } from '../../models/continent.model'
@@ -9,37 +8,11 @@ import { useAirports } from '../../hooks/data/useAirports'
 import type { Airport } from '../../models/airport.model'
 import type { AirportSearchParams } from '../../hooks/useAirportSearch'
 import type { ContinentCode } from '../../models/continent.model'
-import { readNumber, toQueryString } from '../../utils/query-string-utils'
-import { currentPageVisitState } from '../../utils/page-visit'
 
-// Zoom used when the query string gives a centre but no zoom: roughly country
-// or region level, rather than the map host's whole-world default
-const defaultZoomWithCenter = 6
-
-// The map view requested in the query string (?lat=&lon=&zoom=); null for
-// anything missing, so the map host falls back to its defaults. A centre needs
-// both lat and lon; with only one of them, neither is used.
-function readMapViewFromQueryString(searchParams: URLSearchParams) {
-  const lat = readNumber(searchParams, 'lat')
-  const lon = readNumber(searchParams, 'lon')
-  const zoom = readNumber(searchParams, 'zoom')
-
-  if (lat === null || lon === null) {
-    return { center: null, zoom }
-  }
-
-  const center: GeoPoint = { lat_decimal: lat, lon_decimal: lon }
-  return { center, zoom: zoom ?? defaultZoomWithCenter }
-}
-
-// The given query string with the map view written into it (lat/lon rounded
-// to 4 decimal places, about 10m); any other values are kept
-function writeMapViewToQueryString(queryString: string, center: GeoPoint, zoom: number) {
-  const searchParams = new URLSearchParams(queryString)
-  searchParams.set('lat', center.lat_decimal.toFixed(4))
-  searchParams.set('lon', center.lon_decimal.toFixed(4))
-  searchParams.set('zoom', String(zoom))
-  return toQueryString(searchParams)
+// The map view as the user leaves it after panning or zooming
+export type MapViewPayload = {
+  center: GeoPoint
+  zoom: number
 }
 
 export type AirportSelectPayload = {
@@ -48,9 +21,18 @@ export type AirportSelectPayload = {
 }
 
 export default function AirportsMapComponent({ 
+  initialCenter = null,
+  initialZoom = null,
+  onViewChanged,
   selectedCenter,
   onSelectedAirport 
 }: { 
+  // Where the map starts; null for the map host's defaults. Only the first
+  // values are used, so later changes never override the user's panning
+  initialCenter?: GeoPoint | null
+  initialZoom?: number | null
+  // Raised each time the user finishes panning or zooming
+  onViewChanged?: (view: MapViewPayload) => void
   selectedCenter?: GeoPoint | null
   onSelectedAirport?: (p: AirportSelectPayload) => void 
 } = {}) {
@@ -79,24 +61,18 @@ export default function AirportsMapComponent({
   const airportCacheRef = useRef<Map<string, Airport | null>>(new Map())
   const { getByCode: getAirportByCode } = useAirports()
 
-  // Initial map view from the query string (?lat=&lon=&zoom=), read on the
-  // first render only, so later url changes never override the user's panning
-  // and zooming. Kept in state so the values passed to the map host stay the
-  // same object on every render (the host rebuilds the map if they change).
-  const [searchParams] = useSearchParams()
-  const [initialView] = useState(() => readMapViewFromQueryString(searchParams))
+  // The starting view, captured on the first render only. Kept in state so the
+  // values passed to the map host stay the same object on every render (the
+  // host rebuilds the map if they change).
+  const [initialView] = useState(() => ({ center: initialCenter, zoom: initialZoom }))
 
-  // Used to write the current map view back to the url. navigate keeps the same
-  // identity while the path stays the same (unlike setSearchParams, which
-  // changes with every url change and would make the host rebuild the map).
-  const navigate = useNavigate()
-
-  // The view the map first reported, and whether the user has since moved away
-  // from it. The view is only written to the url once the user has moved the
-  // map, so lat/lon in the url always mean a position somebody chose (and the
-  // untouched default view never gets picked up by the From Point tab)
-  const startViewRef = useRef<string | null>(null)
-  const userHasMovedMapRef = useRef(false)
+  // The latest onViewChanged, held in a ref so handleMapUpdated keeps the same
+  // identity even if the parent passes a new function (handleMapUpdated going
+  // to the host as a new function would also make it rebuild the map)
+  const onViewChangedRef = useRef(onViewChanged)
+  useEffect(() => {
+    onViewChangedRef.current = onViewChanged
+  }, [onViewChanged])
 
   useEffect(() => {
     if (selectedCenter !== null) {
@@ -133,17 +109,8 @@ export default function AirportsMapComponent({
       // Store center for caller debugging / current position usage
       centerRef.current = b.center
 
-      // Write the current view back to the url, replacing the current history
-      // entry so that panning and zooming don't fill up the back button.
-      // Compared as the text written to the url, so tiny differences don't count.
-      const search = writeMapViewToQueryString(window.location.search, b.center, b.zoom)
-      startViewRef.current ??= search
-      if (search !== startViewRef.current) {
-        userHasMovedMapRef.current = true
-      }
-      if (userHasMovedMapRef.current) {
-        navigate({ search }, { replace: true, state: currentPageVisitState() })
-      }
+      // Let the parent know where the map is now (for example to put it in the url)
+      onViewChangedRef.current?.({ center: b.center, zoom: b.zoom })
 
       // Build airport search params using bounds and the continent codes to narrow the search
       const params: AirportSearchParams = {
@@ -164,7 +131,7 @@ export default function AirportsMapComponent({
     } catch (e) {
       console.error('AirportsMapComponent: failed to get continents for bounds', e)
     }
-  }, [findContinentsIntersectingRegion, searchAirports, navigate])
+  }, [findContinentsIntersectingRegion, searchAirports])
 
   // Convert domain airports -> marker data for the Leaflet host
   const markers = useMemo(() => {

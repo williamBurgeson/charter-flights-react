@@ -7,7 +7,7 @@ import Box from '@mui/material/Box'
 import '../common/tabs.css'
 import './AirportSearchTabPanelComponent.css'
 import NearestAirportsComponent from './NearestAirportsComponent'
-import AirportsMapComponent from './AirportsMapComponent'
+import AirportsMapTabComponent from './AirportsMapTabComponent'
 import AirportsByTerritoryComponent from './AirportsByTerritoryComponent'
 
 function TabPanel({ children, value, index }: { children?: React.ReactNode; value: number; index: number }) {
@@ -44,7 +44,7 @@ export default function AirportSearchTabPanelComponent() {
 
         <TabPanel value={selectedTabIndex} index={0}>
           <div className="airport-search-tab-panel-by-maps">
-            <AirportsMapComponent />
+            <AirportsMapTabComponent />
           </div>
         </TabPanel>
         <TabPanel value={selectedTabIndex} index={1}>
