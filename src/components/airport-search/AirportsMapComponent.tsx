@@ -24,6 +24,7 @@ export default function AirportsMapComponent({
   initialCenter = null,
   initialZoom = null,
   onViewChanged,
+  selectedAirportCodes,
   selectedCenter,
   onSelectedAirport 
 }: { 
@@ -33,6 +34,9 @@ export default function AirportsMapComponent({
   initialZoom?: number | null
   // Raised each time the user finishes panning or zooming
   onViewChanged?: (view: MapViewPayload) => void
+  // Codes of the airports to show as selected; leave out for none. Keep the
+  // array stable (state or memo): a new array each render redraws the markers
+  selectedAirportCodes?: string[]
   selectedCenter?: GeoPoint | null
   onSelectedAirport?: (p: AirportSelectPayload) => void 
 } = {}) {
@@ -202,7 +206,7 @@ export default function AirportsMapComponent({
 
   return (
     <div className="airports-map-component">
-      <LeafletMapHostComponent centerGeoPoint={initialView.center} zoom={initialView.zoom} mapUpdatedEvent={handleMapUpdated} markers={markers} onMarkerSelect={handleMarkerSelect} />
+      <LeafletMapHostComponent centerGeoPoint={initialView.center} zoom={initialView.zoom} mapUpdatedEvent={handleMapUpdated} markers={markers} selectedMarkerIds={selectedAirportCodes} onMarkerSelect={handleMarkerSelect} />
     </div>
   )
 }
