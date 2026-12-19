@@ -48,7 +48,9 @@ export default function LeafletMapHostComponent({
 }) {
   const mapRef = useRef<HTMLDivElement | null>(null)
   const boundsRef = useRef<L.LatLngBounds | null>(null)
-  const markersLayerRef = useRef<L.LayerGroup | null>(null)
+  // The cluster group currently on the map, so the next render can remove it
+  // rather than stacking a new one on top
+  const clusterGroupRef = useRef<L.FeatureGroup | null>(null)
   const markersRef = useRef<MarkerData[] | undefined>(undefined)
   markersRef.current = markers
 
@@ -119,16 +121,13 @@ export default function LeafletMapHostComponent({
   const renderMarkers = useCallback((map: L.Map, markers?: MarkerData[]) => {
     if (!map) return
 
-    // Ensure we have a layer group to manage markers
-    if (!markersLayerRef.current) {
-      markersLayerRef.current = L.layerGroup()
-      markersLayerRef.current.addTo(map)
-    }
-
-    // const layer = markersLayerRef.current!
-    // Clear existing markers
     console.log('LeafletMapHostComponent: renderMarkers start; incoming markers length', markers?.length ?? 0)
-    // layer.clearLayers()
+
+    // Take the previous markers off the map (safe if its map has since been removed)
+    if (clusterGroupRef.current) {
+      clusterGroupRef.current.remove()
+      clusterGroupRef.current = null
+    }
 
     if (markers && markers.length) {
       console.log('LeafletMapHostComponent: rendering markers count', markers.length)
@@ -143,6 +142,7 @@ export default function LeafletMapHostComponent({
       })
 
       map.addLayer(clusterGroup)
+      clusterGroupRef.current = clusterGroup
 
     } else {
       console.log('LeafletMapHostComponent: no markers to render')
