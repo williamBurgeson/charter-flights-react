@@ -8,6 +8,7 @@ import { readNumber } from '../../utils/query-string-utils'
 import { copyTextToClipboard } from '../../utils/clipboard-utils'
 import IconButton from '@mui/material/IconButton'
 import ShareIcon from '@mui/icons-material/Share'
+import type { Airport } from '../../models/airport.model'
 
 // The position requested in the query string (?lat=&lon=); null unless both
 // are present and valid
@@ -33,7 +34,15 @@ function getShareLink(position: GeoPoint): string {
   return `${window.location.origin}${window.location.pathname}?${searchParams.toString()}`
 }
 
-export default function NearestAirportsComponent() {
+export default function NearestAirportsComponent({
+  onAirportClick,
+  selectedAirportCodes,
+}: {
+  // Passed down to the results table: if given, rows can be clicked and
+  // report the airport, and these codes show as selected
+  onAirportClick?: (airport: Airport) => void
+  selectedAirportCodes?: string[]
+} = {}) {
   const [currentPosition, setCurrentPosition] = useState<GeoPoint | null>(null)
 
   // Starting position from the query string, read on the first render only
@@ -77,7 +86,8 @@ export default function NearestAirportsComponent() {
         {shareMessage && <span className="nearest-airports-share-message">{shareMessage}</span>}
       </div>
       <CurrentPositionSelectorComponent initialPosition={initialPosition} onPositionSelected={handlePositionSelected} />
-      <NearestAirportsTableComponent currentPosition={currentPosition} pageIndex={pageIndex} onPageChange={setPageIndex} />
+      <NearestAirportsTableComponent currentPosition={currentPosition} pageIndex={pageIndex} onPageChange={setPageIndex}
+        onAirportClick={onAirportClick} selectedAirportCodes={selectedAirportCodes} />
     </div>
   )
 }

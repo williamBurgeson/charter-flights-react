@@ -6,6 +6,7 @@ import type { ContinentCode } from '../../models/continent.model'
 import type { GeoPoint } from '../../models/geo-types'
 import PagingComponent from '../common/PagingComponent'
 import AirportResultsTableComponent from './AirportResultsTableComponent'
+import type { Airport } from '../../models/airport.model'
 
 type Props = {
   currentPosition?: GeoPoint | null
@@ -22,6 +23,10 @@ type Props = {
   auto?: boolean
   // If given, a paging control is shown under the table and reports the page asked for
   onPageChange?: (pageIndex: number) => void
+  // Passed straight to the results table: if given, rows can be clicked and
+  // report the airport, and these codes show as selected
+  onAirportClick?: (airport: Airport) => void
+  selectedAirportCodes?: string[]
 }
 
 export default function NearestAirportsTableComponent(props: Props) {
@@ -88,7 +93,8 @@ export default function NearestAirportsTableComponent(props: Props) {
       ) : results.airportInfoItems.length === 0 ? (
         <div className="nearest-airports-empty">No nearby airports found.</div>
       ) : (
-        <AirportResultsTableComponent rows={results.airportInfoItems} distanceUnits={units} />
+        <AirportResultsTableComponent rows={results.airportInfoItems} distanceUnits={units}
+          onAirportClick={props.onAirportClick} selectedAirportCodes={props.selectedAirportCodes} />
       )}
 
       {results && props.onPageChange && (
