@@ -21,12 +21,28 @@ type Props = {
   sortable?: boolean
   sort?: AirportSort
   onSortChange?: (sort: AirportSort) => void
+  // If given, rows can be clicked (or Enter/Space), and the table reports the
+  // airport; what a click means (such as selecting it) is up to the host
+  onAirportClick?: (airport: Airport) => void
+  // Codes of the airports to show as selected; leave out for none
+  selectedAirportCodes?: string[]
 }
 
 // Shared table of airports, used by the From Point and By Territories tabs.
 // Only displays the rows it is given; searching and paging are up to the host.
-export default function AirportResultsTableComponent({ rows, distanceUnits, sortable = false, sort, onSortChange }: Props) {
+export default function AirportResultsTableComponent({ rows, distanceUnits, sortable = false, sort, onSortChange, onAirportClick, selectedAirportCodes }: Props) {
   const showDistance = distanceUnits !== undefined
+  const selectedCodes = new Set(selectedAirportCodes ?? [])
+  const rowsAreClickable = onAirportClick !== undefined
+
+  // Enter or Space on a focused row acts like a click
+  const handleRowKeyDown = (e: React.KeyboardEvent, airport: Airport) => {
+    if (e.key !== 'Enter' && e.key !== ' ') {
+      return
+    }
+    e.preventDefault()
+    onAirportClick?.(airport)
+  }
 
   // Clicking the sorted column flips its direction; another column starts ascending
   const handleHeaderClick = (field: AirportSortField) => {
@@ -68,7 +84,13 @@ export default function AirportResultsTableComponent({ rows, distanceUnits, sort
       </thead>
       <tbody>
         {rows.map((r) => (
-          <tr key={r.airport.code}>
+          <tr
+            key={r.airport.code}
+            className={`${rowsAreClickable ? 'clickable' : ''} ${selectedCodes.has(r.airport.code) ? 'selected' : ''}`}
+            onClick={rowsAreClickable ? () => onAirportClick(r.airport) : undefined}
+            onKeyDown={rowsAreClickable ? (e) => handleRowKeyDown(e, r.airport) : undefined}
+            tabIndex={rowsAreClickable ? 0 : undefined}
+          >
             <td>{r.airport.code}</td>
             <td className="col-name">{r.airport.name}</td>
             <td className="col-country">{r.airport.country}</td>

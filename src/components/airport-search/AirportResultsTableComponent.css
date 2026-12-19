@@ -26,6 +26,21 @@
   background: #fbfbfb;
 }
 
+/* clickable rows, when the host handles row clicks */
+.airport-results-table tbody tr.clickable {
+  cursor: pointer;
+}
+
+/* selected rows: primary blue with white text, as for the chosen items in the
+   Filter tab */
+.airport-results-table tbody tr.selected {
+  background: #1976d2;
+  color: #fff;
+}
+.airport-results-table tbody tr.selected:hover {
+  background: #1565c0;
+}
+
 /* clickable headers when the table is sortable */
 .airport-results-table th.sortable {
   cursor: pointer;
