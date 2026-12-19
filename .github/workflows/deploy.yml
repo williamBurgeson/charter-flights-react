@@ -42,6 +42,10 @@ jobs:
       # differs from what is committed (hand edits, or a source updated
       # without rerunning the script). This step only checks; it never commits.
       - name: Check generated time zones are up to date
+        # bash is already the default on Linux runners; saying so keeps the
+        # script working if the job ever moves to a Windows runner (whose
+        # default shell is PowerShell)
+        shell: bash
         run: |
           npm run build:timezones
           if [ -n "$(git status --porcelain -- public/timezones.json)" ]; then
