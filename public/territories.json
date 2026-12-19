@@ -60,6 +60,14 @@
     "name": "Argentina"
   },
   {
+    "code": "AS",
+    "continents": [
+      "OC"
+    ],
+    "name": "American Samoa",
+    "parentTerritory": "US"
+  },
+  {
     "code": "AT",
     "continents": [
       "EU"
@@ -164,6 +172,14 @@
     "name": "Saint Barthelemy"
   },
   {
+    "code": "BM",
+    "continents": [
+      "NA"
+    ],
+    "name": "Bermuda",
+    "parentTerritory": "UK"
+  },
+  {
     "code": "BN",
     "continents": [
       "AS"
@@ -216,6 +232,13 @@
     "name": "Botswana"
   },
   {
+    "code": "BY",
+    "continents": [
+      "EU"
+    ],
+    "name": "Belarus"
+  },
+  {
     "code": "BZ",
     "continents": [
       "SA",
@@ -229,6 +252,14 @@
       "NA"
     ],
     "name": "Canada"
+  },
+  {
+    "code": "CC",
+    "continents": [
+      "AS"
+    ],
+    "name": "Cocos (Keeling) Islands",
+    "parentTerritory": "AU"
   },
   {
     "code": "CD",
@@ -334,6 +365,14 @@
     "name": "Curacao"
   },
   {
+    "code": "CX",
+    "continents": [
+      "AS"
+    ],
+    "name": "Christmas Island",
+    "parentTerritory": "AU"
+  },
+  {
     "code": "CY",
     "continents": [
       "EU",
@@ -354,6 +393,13 @@
       "EU"
     ],
     "name": "Germany"
+  },
+  {
+    "code": "DJ",
+    "continents": [
+      "AF"
+    ],
+    "name": "Djibouti"
   },
   {
     "code": "DK",
@@ -405,6 +451,20 @@
       "AF"
     ],
     "name": "Egypt"
+  },
+  {
+    "code": "EH",
+    "continents": [
+      "AF"
+    ],
+    "name": "Western Sahara"
+  },
+  {
+    "code": "ER",
+    "continents": [
+      "AF"
+    ],
+    "name": "Eritrea"
   },
   {
     "code": "ES",
@@ -572,6 +632,14 @@
     "name": "Guatemala"
   },
   {
+    "code": "GU",
+    "continents": [
+      "OC"
+    ],
+    "name": "Guam",
+    "parentTerritory": "US"
+  },
+  {
     "code": "GW",
     "continents": [
       "AF"
@@ -645,6 +713,14 @@
     "name": "Israel"
   },
   {
+    "code": "IM",
+    "continents": [
+      "EU"
+    ],
+    "name": "Isle of Man",
+    "parentTerritory": "UK"
+  },
+  {
     "code": "IN",
     "continents": [
       "AS"
@@ -678,6 +754,14 @@
       "EU"
     ],
     "name": "Italy"
+  },
+  {
+    "code": "JE",
+    "continents": [
+      "EU"
+    ],
+    "name": "Jersey",
+    "parentTerritory": "UK"
   },
   {
     "code": "JM",
@@ -825,11 +909,25 @@
     "name": "Lesotho"
   },
   {
+    "code": "LT",
+    "continents": [
+      "EU"
+    ],
+    "name": "Lithuania"
+  },
+  {
     "code": "LU",
     "continents": [
       "EU"
     ],
     "name": "Luxembourg"
+  },
+  {
+    "code": "LV",
+    "continents": [
+      "EU"
+    ],
+    "name": "Latvia"
   },
   {
     "code": "LY",
@@ -1001,6 +1099,13 @@
     "name": "Mozambique"
   },
   {
+    "code": "NA",
+    "continents": [
+      "AF"
+    ],
+    "name": "Namibia"
+  },
+  {
     "code": "NC",
     "continents": [
       "OC"
@@ -1014,6 +1119,14 @@
       "AF"
     ],
     "name": "Niger"
+  },
+  {
+    "code": "NF",
+    "continents": [
+      "OC"
+    ],
+    "name": "Norfolk Island",
+    "parentTerritory": "AU"
   },
   {
     "code": "NG",
@@ -1050,6 +1163,21 @@
       "AS"
     ],
     "name": "Nepal"
+  },
+  {
+    "code": "NR",
+    "continents": [
+      "OC"
+    ],
+    "name": "Nauru"
+  },
+  {
+    "code": "NU",
+    "continents": [
+      "OC"
+    ],
+    "name": "Niue",
+    "parentTerritory": "NZ"
   },
   {
     "code": "NZ",
@@ -1213,6 +1341,13 @@
     "name": "Saudi Arabia"
   },
   {
+    "code": "SB",
+    "continents": [
+      "OC"
+    ],
+    "name": "Solomon Islands"
+  },
+  {
     "code": "SC",
     "continents": [
       "AF"
@@ -1239,6 +1374,14 @@
       "AS"
     ],
     "name": "Singapore"
+  },
+  {
+    "code": "SH",
+    "continents": [
+      "AF"
+    ],
+    "name": "Saint Helena, Ascension and Tristan da Cunha",
+    "parentTerritory": "UK"
   },
   {
     "code": "SI",
@@ -1281,6 +1424,13 @@
       "SA"
     ],
     "name": "Suriname"
+  },
+  {
+    "code": "SS",
+    "continents": [
+      "AF"
+    ],
+    "name": "South Sudan"
   },
   {
     "code": "ST",
@@ -1423,6 +1573,13 @@
     "name": "Tanzania"
   },
   {
+    "code": "UA",
+    "continents": [
+      "EU"
+    ],
+    "name": "Ukraine"
+  },
+  {
     "code": "UG",
     "continents": [
       "AF"
@@ -1435,6 +1592,14 @@
       "EU"
     ],
     "name": "United Kingdom"
+  },
+  {
+    "code": "UM",
+    "continents": [
+      "OC"
+    ],
+    "name": "United States Minor Outlying Islands",
+    "parentTerritory": "US"
   },
   {
     "code": "US",

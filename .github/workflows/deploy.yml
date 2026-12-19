@@ -53,6 +53,20 @@ jobs:
             git diff -- public/timezones.json
             exit 1
           fi
+      # The same check for public/airports.json, generated from data-sources
+      # (OurAirports, the CLDR time zones, OpenFlights) and public/territories.json
+      # by scripts/build-airports.js. The script itself also fails the step if an
+      # airport's country has no territory or a code is duplicated.
+      - name: Check generated airports are up to date
+        shell: bash
+        run: |
+          npm run build:airports
+          if [ -n "$(git status --porcelain -- public/airports.json)" ]; then
+            echo "::error file=public/airports.json::Out of date. Run 'npm run build:airports' and commit the result."
+            # Only the summary: a full diff of this file can be thousands of lines
+            git diff --stat -- public/airports.json
+            exit 1
+          fi
       - name: Build
         run: npm run build
       - name: Setup Pages
