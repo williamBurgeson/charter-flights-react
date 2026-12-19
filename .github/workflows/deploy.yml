@@ -37,6 +37,18 @@ jobs:
           cache: "npm"
       - name: Install dependencies
         run: npm ci
+      # public/timezones.json is generated from data-sources/cldr by a script
+      # and committed. Regenerate it here and stop the deploy if the result
+      # differs from what is committed (hand edits, or a source updated
+      # without rerunning the script). This step only checks; it never commits.
+      - name: Check generated time zones are up to date
+        run: |
+          npm run build:timezones
+          if [ -n "$(git status --porcelain -- public/timezones.json)" ]; then
+            echo "::error file=public/timezones.json::Out of date. Run 'npm run build:timezones' and commit the result."
+            git diff -- public/timezones.json
+            exit 1
+          fi
       - name: Build
         run: npm run build
       - name: Setup Pages

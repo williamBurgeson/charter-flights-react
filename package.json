@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:timezones": "node scripts/build-timezones.js",
     "lint": "eslint .",
     "preview": "vite preview",
     "predeploy": "npm run build",
