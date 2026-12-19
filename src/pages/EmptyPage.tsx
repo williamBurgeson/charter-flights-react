@@ -1,26 +1,55 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 import Button from '@mui/material/Button'
 import AirportsMapComponent, { type AirportSelectPayload } from '../components/airport-search/AirportsMapComponent'
+import AirportResultsTableComponent from '../components/airport-search/AirportResultsTableComponent'
+import PagingComponent from '../components/common/PagingComponent'
+import { useAirportSearch, type AirportSearchResult } from '../hooks/useAirportSearch'
+import type { Airport } from '../models/airport.model'
 
-// For now a test bed for picking several airports on the map, ahead of the
-// flight search criteria
+// Airports per page in the table
+const pageSize = 10
+
+// For now a test bed for picking several airports, on the map or in the
+// table, ahead of the flight search criteria. Both share the same pot.
 export function EmptyPage() {
-  // The pot: codes of the airports picked on the map, in the order picked
+  // The pot: codes of the airports picked, in the order picked
   const [selectedAirportCodes, setSelectedAirportCodes] = useState<string[]>([])
 
-  // A click adds the airport to the pot, or takes it out if already there.
+  // Adds the airport to the pot, or takes it out if already there.
   // useCallback with no dependencies keeps the same function on every render,
-  // which matters here: a new one would make the map host rebuild the map.
-  const handleSelectedAirport = useCallback((p: AirportSelectPayload) => {
-    if (!p.airport) {
-      return
-    }
-
-    const code = p.airport.code
+  // which matters for the map: a new one would make the map host rebuild it.
+  const toggleAirport = useCallback((airport: Airport) => {
+    const code = airport.code
     setSelectedAirportCodes(prev =>
       prev.includes(code) ? prev.filter(c => c !== code) : [...prev, code]
     )
   }, [])
+
+  const handleSelectedAirport = useCallback((p: AirportSelectPayload) => {
+    if (!p.airport) {
+      return
+    }
+    toggleAirport(p.airport)
+  }, [toggleAirport])
+
+  // The table: UK airports by name, a page at a time (the page is kept here
+  // rather than in the url, as this is only a test bed)
+  const { searchAirports } = useAirportSearch()
+  const [pageIndex, setPageIndex] = useState(0)
+  const [results, setResults] = useState<AirportSearchResult | null>(null)
+
+  useEffect(() => {
+    const load = async () => {
+      const r = await searchAirports({
+        countryCodes: ['UK'],
+        pageIndex,
+        pageSize,
+        sortByAirportFields: { name: 'asc' },
+      })
+      setResults(r)
+    }
+    load()
+  }, [searchAirports, pageIndex])
 
   return (
     <div className="table-box">
@@ -39,6 +68,24 @@ export function EmptyPage() {
       >
         Clear airports
       </Button>
+
+      <h3>UK airports</h3>
+      {results === null
+        ? <p>Loading airports...</p>
+        : <>
+            <AirportResultsTableComponent
+              rows={results.airports.map((airport) => ({ airport }))}
+              selectedAirportCodes={selectedAirportCodes}
+              onAirportClick={toggleAirport}
+            />
+            <PagingComponent
+              pageIndex={results.pageIndex}
+              pageSize={results.pageSize}
+              totalCount={results.totalCount}
+              onPageChange={setPageIndex}
+            />
+          </>
+      }
     </div>
   )
 }
