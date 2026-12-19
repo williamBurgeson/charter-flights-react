@@ -3,14 +3,16 @@ import Button from '@mui/material/Button'
 import AirportsMapComponent, { type AirportSelectPayload } from '../components/airport-search/AirportsMapComponent'
 import AirportResultsTableComponent from '../components/airport-search/AirportResultsTableComponent'
 import PagingComponent from '../components/common/PagingComponent'
+import NearestAirportsComponent from '../components/airport-search/NearestAirportsComponent'
 import { useAirportSearch, type AirportSearchResult } from '../hooks/useAirportSearch'
 import type { Airport } from '../models/airport.model'
 
 // Airports per page in the table
 const pageSize = 10
 
-// For now a test bed for picking several airports, on the map or in the
-// table, ahead of the flight search criteria. Both share the same pot.
+// For now a test bed for picking several airports, on the map, in the UK
+// table or from a point, ahead of the flight search criteria. All three share
+// the same pot.
 export function EmptyPage() {
   // The pot: codes of the airports picked, in the order picked
   const [selectedAirportCodes, setSelectedAirportCodes] = useState<string[]>([])
@@ -86,6 +88,12 @@ export function EmptyPage() {
             />
           </>
       }
+
+      <h3>From a point</h3>
+      <NearestAirportsComponent
+        selectedAirportCodes={selectedAirportCodes}
+        onAirportClick={toggleAirport}
+      />
     </div>
   )
 }
