@@ -28,6 +28,26 @@ export type MapClickCallback = (p: MapClickPayload) => void
 export type ZoomChangedPayload = { zoom: number }
 export type ZoomChangedCallback = (p: ZoomChangedPayload) => void
 
+// The parts of the plugin's cluster object we use (our typings for the plugin are minimal)
+type MarkerClusterLike = { getChildCount(): number; getAllChildMarkers(): L.Marker[] }
+
+// Same icon as the plugin's default (size class and count), plus a class that
+// draws a ring when the cluster holds at least one selected marker
+function createClusterIcon(cluster: MarkerClusterLike, selectedMarkers: Set<L.Marker>): L.DivIcon {
+  const childCount = cluster.getChildCount()
+
+  let sizeClass = 'marker-cluster-large'
+  if (childCount < 100) sizeClass = 'marker-cluster-medium'
+  if (childCount < 10) sizeClass = 'marker-cluster-small'
+
+  let className = `marker-cluster ${sizeClass}`
+  if (selectedMarkers.size && cluster.getAllChildMarkers().some(m => selectedMarkers.has(m))) {
+    className += ' marker-cluster-has-selected'
+  }
+
+  return L.divIcon({ html: `<div><span>${childCount}</span></div>`, className, iconSize: L.point(40, 40) })
+}
+
 
 export default function LeafletMapHostComponent({
   centerGeoPoint = null,
@@ -138,13 +158,19 @@ export default function LeafletMapHostComponent({
 
     if (markers && markers.length) {
       console.log('LeafletMapHostComponent: rendering markers count', markers.length)
-      const clusterGroup = L.markerClusterGroup()
+      // The selected Leaflet markers, so cluster icons can tell if they hold one
+      const selectedLeafletMarkers = new Set<L.Marker>()
+      const clusterGroup = L.markerClusterGroup({
+        iconCreateFunction: (cluster: MarkerClusterLike) => createClusterIcon(cluster, selectedLeafletMarkers),
+      })
       markers.forEach(m => {
         // Selected markers use the same pin with a class that recolours it (see the CSS)
-        const icon = selectedIds.has(m.id)
+        const isSelected = selectedIds.has(m.id)
+        const icon = isSelected
           ? new L.Icon.Default({ className: 'map-marker-selected' })
           : new L.Icon.Default()
         const mk = L.marker([m.lat, m.lon], { icon })
+        if (isSelected) selectedLeafletMarkers.add(mk)
         if (m.popupHtml) mk.bindPopup(m.popupHtml)
         if (m.title) mk.bindTooltip(m.title)
 

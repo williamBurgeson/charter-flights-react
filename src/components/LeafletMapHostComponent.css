@@ -11,6 +11,11 @@
   filter: hue-rotate(160deg) saturate(1.6);
 }
 
+/* Clusters holding at least one selected marker: a red ring, keeping the size colour */
+.marker-cluster.marker-cluster-has-selected {
+  box-shadow: 0 0 0 3px #e53935;
+}
+
 /* On very wide screens allow full-bleed feel */
 @media (min-width: 1400px) {
   .map-container {
