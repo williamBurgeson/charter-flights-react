@@ -1,7 +1,4 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
-import { currentPageVisitState } from '../../utils/page-visit'
-import { splitCodes, toQueryString } from '../../utils/query-string-utils'
 import Accordion from '@mui/material/Accordion'
 import AccordionSummary from '@mui/material/AccordionSummary'
 import AccordionDetails from '@mui/material/AccordionDetails'
@@ -81,35 +78,37 @@ function SectionTitle({ label, chosen }: { label: string; chosen: string[] }) {
   )
 }
 
-// A copy of the set with the code added, or removed if it was already there
-function toggleCode(codes: Set<string>, code: string): Set<string> {
-  const next = new Set(codes)
-  if (next.has(code)) {
-    next.delete(code)
-  } else {
-    next.add(code)
+// A copy of the list with the code added, or removed if it was already there
+function toggleCode(codes: string[], code: string): string[] {
+  if (codes.includes(code)) {
+    return codes.filter((c) => c !== code)
   }
-  return next
+  return [...codes, code]
 }
 
-// Set a value in the url, or remove it if blank
-function setOrDelete(searchParams: URLSearchParams, name: string, value: string) {
-  if (value) {
-    searchParams.set(name, value)
-  } else {
-    searchParams.delete(name)
-  }
+// What the filter is set to. Continents and countries add together (a union)
+export type TerritoryFilter = {
+  nameOrCode: string
+  continentCodes: string[]
+  // Countries and territories in one list: an item listed under two
+  // continents (e.g. Turkey) shows as chosen in both places
+  countryCodes: string[]
 }
 
 type Props = {
-  // Called after Search has written the filter to the url, e.g. to show Results
+  // What to show as chosen; the host owns it
+  value: TerritoryFilter
+  // Each keystroke or click, with the whole filter as it would be after it
+  onChange: (value: TerritoryFilter) => void
+  // The Search button was clicked. The button only shows if this is given:
+  // a host searching on several filters at once has its own button
   onSearch?: () => void
 }
 
-export default function AirportsByTerritoryFilterComponent({ onSearch }: Props) {
-  const [searchParams] = useSearchParams()
-  const navigate = useNavigate()
-
+// Choosing airports by name or code, continents, and countries or territories.
+// A controlled component: it shows the value it is given and reports changes;
+// the host decides when to search and whether to keep the filter in the url.
+export default function AirportsByTerritoryFilterComponent({ value, onChange, onSearch }: Props) {
   const { getAll: getAllContinents } = useContinents()
   const { getAll: getAllTerritories } = useTerritories()
   const [continents, setContinents] = useState<Continent[]>([])
@@ -123,40 +122,26 @@ export default function AirportsByTerritoryFilterComponent({ onSearch }: Props) 
     load()
   }, [getAllContinents, getAllTerritories])
 
+  // Which accordion section is open: display state, so it stays in here
   const [openSection, setOpenSection] = useState<Section | false>('nameOrCode')
-  // The draft filter: starts from the filter last searched (in the url) and is
-  // only written back to the url by Search. The parent keeps this component
-  // mounted while Results is showing, so a draft survives switching tabs.
-  const [nameOrCode, setNameOrCode] = useState(() => searchParams.get('q') ?? '')
-  const [continentCodes, setContinentCodes] = useState(() => new Set(splitCodes(searchParams.get('continents') ?? '')))
-  // One set for countries and territories: an item listed under two
-  // continents (e.g. Turkey) shows as ticked in both places
-  const [countryCodes, setCountryCodes] = useState(() => new Set(splitCodes(searchParams.get('countries') ?? '')))
 
   const handleSectionChange = (section: Section) => (_: unknown, isExpanded: boolean) => {
     setOpenSection(isExpanded ? section : false)
   }
 
-  // Write the filter to the url (?q=&continents=EU,AF&countries=FR,UK), keeping
-  // the sort, and go back to the first page; a new history entry, so Back
-  // returns to the previous search. Then let the parent show the results.
-  const handleSearch = () => {
-    const next = new URLSearchParams(searchParams)
-    setOrDelete(next, 'q', nameOrCode.trim())
-    setOrDelete(next, 'continents', [...continentCodes].sort().join(','))
-    setOrDelete(next, 'countries', [...countryCodes].sort().join(','))
-    next.delete('page')
-    navigate({ search: toQueryString(next) }, { state: currentPageVisitState() })
-    onSearch?.()
-  }
+  // Sets, for looking up whether each listed item is chosen
+  const continentCodes = new Set(value.continentCodes)
+  const countryCodes = new Set(value.countryCodes)
 
-  const trimmedNameOrCode = nameOrCode.trim()
+  const trimmedNameOrCode = value.nameOrCode.trim()
 
   return (
     <div className="airports-by-territory-filter search-filter">
-      <div className="search-filter-actions">
-        <Button variant="contained" size="small" onClick={handleSearch}>Search</Button>
-      </div>
+      {onSearch &&
+        <div className="search-filter-actions">
+          <Button variant="contained" size="small" onClick={onSearch}>Search</Button>
+        </div>
+      }
 
       <div className="search-filter-sections">
         <Accordion disableGutters expanded={openSection === 'nameOrCode'} onChange={handleSectionChange('nameOrCode')}>
@@ -165,7 +150,7 @@ export default function AirportsByTerritoryFilterComponent({ onSearch }: Props) 
           </AccordionSummary>
           <AccordionDetails>
             <TextField fullWidth size="small" placeholder="e.g. Heathrow or LHR"
-              value={nameOrCode} onChange={(e) => setNameOrCode(e.target.value)} />
+              value={value.nameOrCode} onChange={(e) => onChange({ ...value, nameOrCode: e.target.value })} />
           </AccordionDetails>
         </Accordion>
 
@@ -179,7 +164,7 @@ export default function AirportsByTerritoryFilterComponent({ onSearch }: Props) 
               {continents.map((c) => (
                 <ListItemButton key={c.code} sx={chosenItemSx}
                   selected={continentCodes.has(c.code)} aria-pressed={continentCodes.has(c.code)}
-                  onClick={() => setContinentCodes((prev) => toggleCode(prev, c.code))}>
+                  onClick={() => onChange({ ...value, continentCodes: toggleCode(value.continentCodes, c.code) })}>
                   <ListItemText primary={c.name} />
                 </ListItemButton>
               ))}
@@ -204,7 +189,7 @@ export default function AirportsByTerritoryFilterComponent({ onSearch }: Props) 
                       .map((t) => (
                         <ListItemButton key={t.code} className="search-filter-group-item" sx={chosenItemSx}
                           selected={countryCodes.has(t.code)} aria-pressed={countryCodes.has(t.code)}
-                          onClick={() => setCountryCodes((prev) => toggleCode(prev, t.code))}>
+                          onClick={() => onChange({ ...value, countryCodes: toggleCode(value.countryCodes, t.code) })}>
                           <ListItemText primary={t.name} />
                         </ListItemButton>
                       ))}
