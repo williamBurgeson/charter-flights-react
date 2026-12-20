@@ -2,52 +2,31 @@ import './NearestAirportsComponent.css'
 import CurrentPositionSelectorComponent from './CurrentPositionSelectorComponent'
 import type { GeoPoint } from '../../models/geo-types'
 import { useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
 import NearestAirportsTableComponent from './NearestAirportsTableComponent'
-import { readNumber } from '../../utils/query-string-utils'
 import { copyTextToClipboard } from '../../utils/clipboard-utils'
 import IconButton from '@mui/material/IconButton'
 import ShareIcon from '@mui/icons-material/Share'
 import type { Airport } from '../../models/airport.model'
 
-// The position requested in the query string (?lat=&lon=); null unless both
-// are present and valid
-function readPositionFromQueryString(searchParams: URLSearchParams): GeoPoint | null {
-  const lat = readNumber(searchParams, 'lat')
-  const lon = readNumber(searchParams, 'lon')
-
-  if (lat === null || lon === null) {
-    return null
-  }
-
-  return { lat_decimal: lat, lon_decimal: lon }
-}
-
-// A link to this tab at the given position. Rounded to 2 decimal places (about
-// 1km), as shown on screen, so a shared link never gives an exact location.
-// Uses the current page address, so the site prefix on the live site is kept.
-function getShareLink(position: GeoPoint): string {
-  const searchParams = new URLSearchParams()
-  searchParams.set('tab', 'point')
-  searchParams.set('lat', position.lat_decimal.toFixed(2))
-  searchParams.set('lon', position.lon_decimal.toFixed(2))
-  return `${window.location.origin}${window.location.pathname}?${searchParams.toString()}`
-}
-
+// The airports nearest a position chosen by the user. Knows nothing about the
+// url: the host gives the starting position and, if it can, a share link.
 export default function NearestAirportsComponent({
+  initialPosition = null,
+  getShareLink,
   onAirportClick,
   selectedAirportCodes,
 }: {
+  // Where to start, if anywhere; read on the first render only
+  initialPosition?: GeoPoint | null
+  // A link to show these results again at a position. The share button only
+  // shows if this is given: in a popup there is no page to link to
+  getShareLink?: (position: GeoPoint) => string
   // Passed down to the results table: if given, rows can be clicked and
   // report the airport, and these codes show as selected
   onAirportClick?: (airport: Airport) => void
   selectedAirportCodes?: string[]
 } = {}) {
   const [currentPosition, setCurrentPosition] = useState<GeoPoint | null>(null)
-
-  // Starting position from the query string, read on the first render only
-  const [searchParams] = useSearchParams()
-  const [initialPosition] = useState(() => readPositionFromQueryString(searchParams))
 
   // Current results page; back to the first page whenever the position changes
   const [pageIndex, setPageIndex] = useState(0)
@@ -67,7 +46,7 @@ export default function NearestAirportsComponent({
   const [shareMessage, setShareMessage] = useState<string | null>(null)
 
   const handleShare = async () => {
-    if (currentPosition === null) {
+    if (currentPosition === null || !getShareLink) {
       return
     }
     const copied = await copyTextToClipboard(getShareLink(currentPosition))
@@ -79,10 +58,12 @@ export default function NearestAirportsComponent({
     <div className="nearest-airports">
       <div className="nearest-airports-header">
         Nearest airports
-        <IconButton size="small" className="nearest-airports-share-btn" aria-label="Copy link to this position" title="Copy link to this position"
-          disabled={currentPosition === null} onClick={handleShare}>
-          <ShareIcon fontSize="small" />
-        </IconButton>
+        {getShareLink &&
+          <IconButton size="small" className="nearest-airports-share-btn" aria-label="Copy link to this position" title="Copy link to this position"
+            disabled={currentPosition === null} onClick={handleShare}>
+            <ShareIcon fontSize="small" />
+          </IconButton>
+        }
         {shareMessage && <span className="nearest-airports-share-message">{shareMessage}</span>}
       </div>
       <CurrentPositionSelectorComponent initialPosition={initialPosition} onPositionSelected={handlePositionSelected} />

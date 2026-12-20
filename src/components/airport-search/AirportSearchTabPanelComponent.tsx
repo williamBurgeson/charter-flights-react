@@ -6,7 +6,7 @@ import Tab from '@mui/material/Tab'
 import Box from '@mui/material/Box'
 import '../common/tabs.css'
 import './AirportSearchTabPanelComponent.css'
-import NearestAirportsComponent from './NearestAirportsComponent'
+import NearestAirportsTabComponent from './NearestAirportsTabComponent'
 import AirportsMapTabComponent from './AirportsMapTabComponent'
 import AirportsByTerritoryComponent from './AirportsByTerritoryComponent'
 
@@ -54,7 +54,7 @@ export default function AirportSearchTabPanelComponent() {
         </TabPanel>
         <TabPanel value={selectedTabIndex} index={2}>
           <div className="airport-search-tab-panel-from-point">
-            <NearestAirportsComponent />
+            <NearestAirportsTabComponent />
           </div>
         </TabPanel>
       </Box>
