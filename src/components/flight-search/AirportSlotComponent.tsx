@@ -1,3 +1,4 @@
+import './AirportSlotComponent.css'
 import AirportsByTerritoryFilterComponent, { type TerritoryFilter } from '../airport-search/AirportsByTerritoryFilterComponent'
 import AirportPickerComponent from '../airport-search/AirportPickerComponent'
 import type { Airport } from '../../models/airport.model'
@@ -52,18 +53,20 @@ export default function AirportSlotComponent({ value, onChange }: Props) {
     onChange({ ...value, airportCodes: [] })
   }
 
+  // The picker comes first: its buttons and chips are short and stay put,
+  // while the filter's open list takes the space left below and scrolls
   return (
     <div className="airport-slot">
-      <AirportsByTerritoryFilterComponent
-        value={territoryFilter}
-        onChange={handleTerritoryFilterChange}
-        showNameOrCode={false}
-      />
       <AirportPickerComponent
         selectedAirportCodes={value.airportCodes}
         onAirportClick={handleAirportClick}
         onRemove={handleRemove}
         onClear={handleClear}
+      />
+      <AirportsByTerritoryFilterComponent
+        value={territoryFilter}
+        onChange={handleTerritoryFilterChange}
+        showNameOrCode={false}
       />
     </div>
   )

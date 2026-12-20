@@ -1,0 +1,15 @@
+/* The territory filter's own height limit is tuned for the airport search
+   page. In a slot more sits above it: header, card heading, the Criteria and
+   Results tabs, the Search row, the From/To/Either tabs and the picker (about
+   430px), and below it the card padding, border and page margin (about 70px).
+   The limit is never below 300px: the Clear row, the two section titles and
+   about 170px of list. On a small phone the page then scrolls a little rather
+   than the list becoming too small to use. */
+.airport-slot .search-filter {
+  max-height: max(calc(100dvh - 500px), 300px);
+}
+
+/* A little space between the chips and the filter below them */
+.airport-slot .selected-airports {
+  margin-bottom: 0.5rem;
+}
