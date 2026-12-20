@@ -22,12 +22,16 @@ type Props = {
   onRemove: (code: string) => void
   // The Clear button was clicked
   onClear: () => void
+  // For a host that keeps just one airport (default false): a popup closes as
+  // soon as an airport is clicked, and the buttons say Choose and Clear
+  // rather than Add and Clear airports
+  single?: boolean
 }
 
 // Picking several airports: buttons opening the map and From Point popups,
 // and the picked airports as chips (also shown inside each popup, so the pot
 // shows as you pick). Only displays and reports clicks; the host owns the pot.
-export default function AirportPickerComponent({ selectedAirportCodes, onAirportClick, onRemove, onClear }: Props) {
+export default function AirportPickerComponent({ selectedAirportCodes, onAirportClick, onRemove, onClear, single = false }: Props) {
   // Which popup is open, if any. On phones the popups fill the screen
   const [mapDialogOpen, setMapDialogOpen] = useState(false)
   const [pointDialogOpen, setPointDialogOpen] = useState(false)
@@ -38,30 +42,43 @@ export default function AirportPickerComponent({ selectedAirportCodes, onAirport
   // same function on every render: a new one would make the map host rebuild
   // the map. The host then needn't wrap its handler in useCallback
   const onAirportClickRef = useRef(onAirportClick)
+  const singleRef = useRef(single)
   useEffect(() => {
     onAirportClickRef.current = onAirportClick
-  }, [onAirportClick])
+    singleRef.current = single
+  }, [onAirportClick, single])
+
+  // Report the click; when picking just one airport, that's the end of the
+  // popup's job, so close it
+  const handleAirportClick = useCallback((airport: Airport) => {
+    onAirportClickRef.current(airport)
+    if (singleRef.current) {
+      setMapDialogOpen(false)
+      setPointDialogOpen(false)
+    }
+  }, [])
 
   const handleSelectedAirport = useCallback((p: AirportSelectPayload) => {
     if (!p.airport) {
       return
     }
-    onAirportClickRef.current(p.airport)
-  }, [])
+    handleAirportClick(p.airport)
+  }, [handleAirportClick])
 
   const selectedAirports = (
     <SelectedAirportsComponent
       airportCodes={selectedAirportCodes}
       onRemove={onRemove}
       onClear={onClear}
+      clearLabel={single ? 'Clear' : undefined}
     />
   )
 
   return (
     <>
       <Stack direction="row" spacing={1} justifyContent="center">
-        <Button variant="outlined" onClick={() => setMapDialogOpen(true)}>Add from map</Button>
-        <Button variant="outlined" onClick={() => setPointDialogOpen(true)}>Add from a point</Button>
+        <Button variant="outlined" onClick={() => setMapDialogOpen(true)}>{single ? 'Choose on map' : 'Add from map'}</Button>
+        <Button variant="outlined" onClick={() => setPointDialogOpen(true)}>{single ? 'Choose from a point' : 'Add from a point'}</Button>
       </Stack>
       {selectedAirports}
 
@@ -87,7 +104,7 @@ export default function AirportPickerComponent({ selectedAirportCodes, onAirport
         <DialogContent>
           <NearestAirportsComponent
             selectedAirportCodes={selectedAirportCodes}
-            onAirportClick={onAirportClick}
+            onAirportClick={handleAirportClick}
           />
           {selectedAirports}
         </DialogContent>

@@ -11,11 +11,13 @@ type Props = {
   onRemove: (code: string) => void
   // The Clear button was clicked
   onClear: () => void
+  // The Clear button's text (default 'Clear airports')
+  clearLabel?: string
 }
 
 // The pot of picked airports, as removable chips with a Clear button. Only
 // displays the codes it is given and reports removals; the host owns the pot.
-export default function SelectedAirportsComponent({ airportCodes, onRemove, onClear }: Props) {
+export default function SelectedAirportsComponent({ airportCodes, onRemove, onClear, clearLabel = 'Clear airports' }: Props) {
   const { getByCodeValues } = useAirports()
 
   // The codes are ICAO codes; chips show the more familiar IATA code
@@ -49,7 +51,7 @@ export default function SelectedAirportsComponent({ airportCodes, onRemove, onCl
           ))
       }
       <Button size="small" disabled={airportCodes.length === 0} onClick={onClear}>
-        Clear airports
+        {clearLabel}
       </Button>
     </div>
   )

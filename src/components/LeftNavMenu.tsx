@@ -16,6 +16,7 @@ const NAV_ITEMS = [
   { to: '/map', label: 'Map' },
   { to: '/airports', label: 'Airports' },
   { to: '/flight-search?asOf=now&page=1&pageSize=6', label: 'Flight Search' },
+  { to: '/book-flight', label: 'Book a Flight' },
   { to: '/settings', label: 'Settings' },
   { to: '/empty', label: 'Empty' },
 ]

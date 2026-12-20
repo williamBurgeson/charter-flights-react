@@ -1,0 +1,14 @@
+.book-flight-step {
+  padding-top: 1rem;
+}
+
+/* The airport chosen in this step, or what the step is asking for */
+.book-flight-chosen {
+  text-align: center;
+  margin-bottom: 0.75rem;
+}
+
+.book-flight-message {
+  text-align: center;
+  margin-bottom: 0.75rem;
+}
