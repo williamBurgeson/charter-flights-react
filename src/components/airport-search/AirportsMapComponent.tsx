@@ -149,7 +149,7 @@ export default function AirportsMapComponent({
       lat: a.lat_decimal,
       lon: a.lon_decimal,
       title: a.name,
-      popupHtml: showAirportPopups ? `<strong>${a.name}</strong><br/>${a.code}` : undefined,
+      popupHtml: showAirportPopups ? `<strong>${a.name}</strong><br/>${a.iata}` : undefined,
     }))
   }, [airportsInView, showAirportPopups])
 

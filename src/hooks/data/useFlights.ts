@@ -15,6 +15,8 @@ export interface FlightCreateParams {
   durationMinutes: number;
   originAirportName: string;
   destinationAirportName: string;
+  originAirportIata: string;
+  destinationAirportIata: string;
 }
 
 // Format a Date (UTC) to YYYYDDHHmm as requested (four-digit year, day, hour, minute)
@@ -81,8 +83,10 @@ const create = async (payload: FlightCreateParams, latencyMs?: number | null) =>
     name,
     originAirportCode: payload.originAirportCode,
     originAirportName: payload.originAirportName,
+    originAirportIata: payload.originAirportIata,
     destinationAirportCode: payload.destinationAirportCode,
     destinationAirportName: payload.destinationAirportName,
+    destinationAirportIata: payload.destinationAirportIata,
     departureTime: departure,
     arrivalTime: arrival,
     status: DEFAULT_FLIGHT_STATUS,

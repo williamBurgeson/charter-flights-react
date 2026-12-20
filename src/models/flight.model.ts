@@ -14,10 +14,12 @@ export interface Flight extends RecordEntity, EntityWithCode, EntityWithName {
 
   // Routing
   // Backwards-incompatible change: store explicit code and optional name fields
-  originAirportCode: string; // airport code (IATA or ICAO depending on project convention)
+  originAirportCode: string; // the airport's code (its ICAO code, e.g. 'EGLL')
   originAirportName: string;
+  originAirportIata: string; // the IATA code shown to users, e.g. 'LHR'
   destinationAirportCode: string;
   destinationAirportName: string;
+  destinationAirportIata: string;
 
   // Times (ISO strings in UTC recommended)
   departureTime: Date; // scheduled departure (UTC)

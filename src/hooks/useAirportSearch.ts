@@ -54,7 +54,7 @@ function textParamsAreEmpty(params: TextAirportSearchParams): boolean {
   return !params.nameOrCodeContains?.trim();
 }
 
-// Airports whose name or code contains the text, ignoring case
+// Airports whose name, IATA code or ICAO code contains the text, ignoring case
 function filterAirportsByNameOrCode(airports: Airport[], params: TextAirportSearchParams): Airport[] {
   if (textParamsAreEmpty(params)) {
     return airports;
@@ -62,7 +62,7 @@ function filterAirportsByNameOrCode(airports: Airport[], params: TextAirportSear
 
   const text = params.nameOrCodeContains!.trim().toLowerCase();
   return airports.filter(a =>
-    a.name.toLowerCase().includes(text) || a.code.toLowerCase().includes(text)
+    a.name.toLowerCase().includes(text) || a.iata.toLowerCase().includes(text) || a.code.toLowerCase().includes(text)
   );
 }
 

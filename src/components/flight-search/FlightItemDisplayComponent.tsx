@@ -54,7 +54,7 @@ export default function FlightItemDisplayComponent({ flight }: Props) {
   return (
     <div className="table-row">
       <div className="airport">
-        <div className="airport-code">{flight.originAirportCode}</div>
+        <div className="airport-code">{flight.originAirportIata}</div>
         <div className="airport-name">{shortenAirportName(flight.originAirportName)}</div>
       </div>
       <div className="date">
@@ -62,7 +62,7 @@ export default function FlightItemDisplayComponent({ flight }: Props) {
         <div className="date-arrival">ETA {formatDateNoYear(flight.arrivalTime)}</div>
       </div>
       <div className="airport dest">
-        <div className="airport-code">{flight.destinationAirportCode}</div>
+        <div className="airport-code">{flight.destinationAirportIata}</div>
         <div className="airport-name">{shortenAirportName(flight.destinationAirportName)}</div>
       </div>
     </div>

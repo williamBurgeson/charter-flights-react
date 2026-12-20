@@ -201,6 +201,8 @@ export function useFlightSeeder() {
               destinationAirportCode: toAirport.code,
               originAirportName: fromAirport.name,
               destinationAirportName: toAirport.name,
+              originAirportIata: fromAirport.iata,
+              destinationAirportIata: toAirport.iata,
               departureTime: flightTime,
               arrivalTime: addMinutes(flightTime, durationMinutes),
               distanceKm,

@@ -19,7 +19,7 @@ function readPageIndexFromQueryString(searchParams: URLSearchParams): number {
   return Math.floor(page) - 1
 }
 
-const sortFields: AirportSortField[] = ['code', 'name', 'country']
+const sortFields: AirportSortField[] = ['iata', 'name', 'country']
 const defaultSort: AirportSort = { field: 'name', direction: 'asc' }
 
 // The sort in the url (?sort=name&dir=desc); anything missing or unknown falls

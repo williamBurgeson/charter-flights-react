@@ -8,7 +8,7 @@ export type AirportResultRow = {
 }
 
 // The columns that can be sorted on, and how
-export type AirportSortField = 'code' | 'name' | 'country'
+export type AirportSortField = 'iata' | 'name' | 'country'
 export type AirportSort = { field: AirportSortField; direction: 'asc' | 'desc' }
 
 type Props = {
@@ -74,7 +74,7 @@ export default function AirportResultsTableComponent({ rows, distanceUnits, sort
     <table className={`airport-results-table ${showDistance ? 'with-distance' : ''}`}>
       <thead>
         <tr>
-          {header('Code', 'code', 'col-code')}
+          {header('Code', 'iata', 'col-code')}
           {header('Name', 'name', 'col-name')}
           {header('Country', 'country', 'col-country')}
           {/* the combined column sorts by name */}
@@ -91,7 +91,7 @@ export default function AirportResultsTableComponent({ rows, distanceUnits, sort
             onKeyDown={rowsAreClickable ? (e) => handleRowKeyDown(e, r.airport) : undefined}
             tabIndex={rowsAreClickable ? 0 : undefined}
           >
-            <td>{r.airport.code}</td>
+            <td>{r.airport.iata}</td>
             <td className="col-name">{r.airport.name}</td>
             <td className="col-country">{r.airport.country}</td>
             <td className="col-name-country">{r.airport.name} ({r.airport.country})</td>

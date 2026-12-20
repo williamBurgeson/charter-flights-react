@@ -1,6 +1,8 @@
 import './SelectedAirportsComponent.css'
+import { useEffect, useState } from 'react'
 import Chip from '@mui/material/Chip'
 import Button from '@mui/material/Button'
+import { useAirports } from '../../hooks/data/useAirports'
 
 type Props = {
   // Codes of the airports picked, shown as chips in this order
@@ -14,6 +16,22 @@ type Props = {
 // The pot of picked airports, as removable chips with a Clear button. Only
 // displays the codes it is given and reports removals; the host owns the pot.
 export default function SelectedAirportsComponent({ airportCodes, onRemove, onClear }: Props) {
+  const { getByCodeValues } = useAirports()
+
+  // The codes are ICAO codes; chips show the more familiar IATA code
+  const [iataForCode, setIataForCode] = useState<Map<string, string>>(new Map())
+
+  useEffect(() => {
+    let cancelled = false
+    getByCodeValues(airportCodes).then((airports) => {
+      if (cancelled) {
+        return
+      }
+      setIataForCode(new Map(airports.map((a) => [a.code, a.iata])))
+    })
+    return () => { cancelled = true }
+  }, [airportCodes, getByCodeValues])
+
   return (
     <div className="selected-airports">
       {airportCodes.length === 0
@@ -21,7 +39,8 @@ export default function SelectedAirportsComponent({ airportCodes, onRemove, onCl
         : airportCodes.map((code) => (
             <Chip
               key={code}
-              label={code}
+              // The ICAO code until the lookup has finished
+              label={iataForCode.get(code) ?? code}
               size="small"
               color="primary"
               variant="outlined"

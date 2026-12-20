@@ -18,6 +18,8 @@
 //
 // The script stops without writing anything if an airport's country has no
 // territory, if a time zone has no CLDR code, or if a code is duplicated.
+//
+// Each airport's code is its ICAO code (EGLL); its IATA code (LHR) is in iata.
 
 import { readFileSync, writeFileSync } from 'node:fs'
 import { parse } from 'csv-parse/sync'
@@ -160,9 +162,11 @@ const airports = chosen.map((r) => {
     }
   }
 
+  // code is the ICAO code, the airport's identity across the app: IATA codes
+  // get reused and changed, so they are kept only for display
   const airport = {
-    code: r.iata_code,
-    icao: r.icao_code,
+    code: r.icao_code,
+    iata: r.iata_code,
     name: r.name,
     city: r.municipality,
     country,
@@ -178,13 +182,14 @@ const airports = chosen.map((r) => {
   return airport
 })
 
-// Both codes must be unique: they identify airports across the app
-for (const key of ['code', 'icao']) {
+// Both codes must be unique: the ICAO code identifies airports across the app,
+// and two airports showing the same IATA code would confuse the user
+for (const key of ['code', 'iata']) {
   const seen = new Map()
   for (const a of airports) {
     seen.set(a[key], [...(seen.get(a[key]) ?? []), a.name])
   }
-  report(errors, `Duplicate ${key === 'code' ? 'IATA' : 'ICAO'} codes`,
+  report(errors, `Duplicate ${key === 'code' ? 'ICAO' : 'IATA'} codes`,
     [...seen].filter(([, names]) => names.length > 1).map(([value, names]) => `${value}: ${names.join(' / ')}`))
 }
 
