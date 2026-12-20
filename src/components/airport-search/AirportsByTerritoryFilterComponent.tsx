@@ -103,12 +103,15 @@ type Props = {
   // The Search button was clicked. The button only shows if this is given:
   // a host searching on several filters at once has its own button
   onSearch?: () => void
+  // Whether to show the name or code section (default true). A host that
+  // leaves it out should keep value.nameOrCode blank
+  showNameOrCode?: boolean
 }
 
 // Choosing airports by name or code, continents, and countries or territories.
 // A controlled component: it shows the value it is given and reports changes;
 // the host decides when to search and whether to keep the filter in the url.
-export default function AirportsByTerritoryFilterComponent({ value, onChange, onSearch }: Props) {
+export default function AirportsByTerritoryFilterComponent({ value, onChange, onSearch, showNameOrCode = true }: Props) {
   const { getAll: getAllContinents } = useContinents()
   const { getAll: getAllTerritories } = useTerritories()
   const [continents, setContinents] = useState<Continent[]>([])
@@ -122,8 +125,9 @@ export default function AirportsByTerritoryFilterComponent({ value, onChange, on
     load()
   }, [getAllContinents, getAllTerritories])
 
-  // Which accordion section is open: display state, so it stays in here
-  const [openSection, setOpenSection] = useState<Section | false>('nameOrCode')
+  // Which accordion section is open: display state, so it stays in here.
+  // Without the name or code section, all start closed
+  const [openSection, setOpenSection] = useState<Section | false>(showNameOrCode ? 'nameOrCode' : false)
 
   const handleSectionChange = (section: Section) => (_: unknown, isExpanded: boolean) => {
     setOpenSection(isExpanded ? section : false)
@@ -152,15 +156,17 @@ export default function AirportsByTerritoryFilterComponent({ value, onChange, on
       </div>
 
       <div className="search-filter-sections">
-        <Accordion disableGutters expanded={openSection === 'nameOrCode'} onChange={handleSectionChange('nameOrCode')}>
-          <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-            <SectionTitle label="Name or code" chosen={trimmedNameOrCode ? [trimmedNameOrCode] : []} />
-          </AccordionSummary>
-          <AccordionDetails>
-            <TextField fullWidth size="small" placeholder="e.g. Heathrow or LHR"
-              value={value.nameOrCode} onChange={(e) => onChange({ ...value, nameOrCode: e.target.value })} />
-          </AccordionDetails>
-        </Accordion>
+        {showNameOrCode &&
+          <Accordion disableGutters expanded={openSection === 'nameOrCode'} onChange={handleSectionChange('nameOrCode')}>
+            <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+              <SectionTitle label="Name or code" chosen={trimmedNameOrCode ? [trimmedNameOrCode] : []} />
+            </AccordionSummary>
+            <AccordionDetails>
+              <TextField fullWidth size="small" placeholder="e.g. Heathrow or LHR"
+                value={value.nameOrCode} onChange={(e) => onChange({ ...value, nameOrCode: e.target.value })} />
+            </AccordionDetails>
+          </Accordion>
+        }
 
         <Accordion disableGutters className="search-filter-list-section"
           expanded={openSection === 'continents'} onChange={handleSectionChange('continents')}>
