@@ -12,3 +12,10 @@
   text-align: center;
   margin-bottom: 0.75rem;
 }
+
+/* Book Flight button, top right, above the tabs (as Search is on the flight search) */
+.book-flight-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 0.5rem;
+}

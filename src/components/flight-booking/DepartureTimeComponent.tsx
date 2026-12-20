@@ -10,10 +10,12 @@ import useFlightTimeCalculator from '../../hooks/useFlightTimeCalculator'
 import type { Airport } from '../../models/airport.model'
 
 // When the flight leaves, as the clock reads at the departure airport: a plain
-// date ('2026-12-25') and time ('09:00'), or null until chosen
+// date ('2026-12-25') and time ('09:00'), or null until chosen. departsAt is
+// the exact moment those mean at the departure airport, once both are chosen
 export type DepartureTime = {
   date: string | null
   time: string | null
+  departsAt: Date | null
 }
 
 type Props = {
@@ -28,7 +30,7 @@ type Props = {
 // The exact moment of a local date and time in a time zone, e.g. 09:00 on
 // 25 Dec in Asia/Tokyo. This is the step Intl can't do: dayjs's timezone
 // plugin works out the offset in force at that date and time
-function toDepartureInstant(value: DepartureTime, ianaTimeZone: string): Dayjs | null {
+function toDepartureInstant(value: { date: string | null; time: string | null }, ianaTimeZone: string): Dayjs | null {
   if (value.date === null || value.time === null) {
     return null
   }
@@ -79,6 +81,11 @@ export default function DepartureTimeComponent({ departure, destination, value, 
   const todayThere = dayjs().tz(departureZone).format('YYYY-MM-DD')
 
   const departureInstant = toDepartureInstant(value, departureZone)
+
+  // Report a change to the date or time, with the moment it now means
+  const change = (changed: { date: string | null; time: string | null }) => {
+    onChange({ ...changed, departsAt: toDepartureInstant(changed, departureZone)?.toDate() ?? null })
+  }
   const isInPast = departureInstant !== null && departureInstant.isBefore(dayjs())
 
   const distanceKm = calculateDistance(departure, destination)
@@ -101,7 +108,7 @@ export default function DepartureTimeComponent({ departure, destination, value, 
         label="Departure date"
         value={value.date === null ? null : dayjs(value.date)}
         minDate={dayjs(todayThere)}
-        onChange={(d) => onChange({ ...value, date: toPlain(d, 'YYYY-MM-DD') })}
+        onChange={(d) => change({ date: toPlain(d, 'YYYY-MM-DD'), time: value.time })}
       />
       {/* 24 hour clock; the time is only a clock reading here, so the date
           it is shown against doesn't matter */}
@@ -109,7 +116,7 @@ export default function DepartureTimeComponent({ departure, destination, value, 
         label="Departure time"
         ampm={false}
         value={value.time === null ? null : dayjs(`2000-01-01T${value.time}`)}
-        onChange={(t) => onChange({ ...value, time: toPlain(t, 'HH:mm') })}
+        onChange={(t) => change({ date: value.date, time: toPlain(t, 'HH:mm') })}
       />
 
       {isInPast &&
