@@ -5,11 +5,13 @@ import Typography from '@mui/material/Typography'
 import '../common/tabs.css'
 import './BookFlightComponent.css'
 import AirportPickerComponent from '../airport-search/AirportPickerComponent'
+import DepartureTimeComponent, { type DepartureTime } from './DepartureTimeComponent'
 import type { Airport } from '../../models/airport.model'
 
 // The tabs, in the order they are filled in
 const departTab = 0
 const destinationTab = 1
+const dateTab = 2
 
 // An airport as a line of text, e.g. "London Heathrow Airport (LHR), London, UK"
 function describeAirport(airport: Airport): string {
@@ -24,6 +26,7 @@ export default function BookFlightComponent() {
 
   const [departure, setDeparture] = useState<Airport | null>(null)
   const [destination, setDestination] = useState<Airport | null>(null)
+  const [departureTime, setDepartureTime] = useState<DepartureTime>({ date: null, time: null })
 
   // Why the last airport clicked for the destination wasn't taken, if it wasn't
   const [destinationMessage, setDestinationMessage] = useState<string | null>(null)
@@ -52,12 +55,19 @@ export default function BookFlightComponent() {
     }
     setDestinationMessage(null)
     setDestination(airport)
+    setSelectedTabIndex(dateTab)
   }
 
+  // Without a destination the Date tab is disabled, so stay on this one
   const clearDestination = () => {
     setDestinationMessage(null)
     setDestination(null)
   }
+
+  // The Date tab label once both parts are chosen, e.g. "Date: 25/12 09:00"
+  const dateLabel = departureTime.date !== null && departureTime.time !== null
+    ? `Date: ${departureTime.date.slice(8, 10)}/${departureTime.date.slice(5, 7)} ${departureTime.time}`
+    : 'Date'
 
   return (
     <div className="book-flight">
@@ -66,8 +76,8 @@ export default function BookFlightComponent() {
           <Tab label={departure ? `Depart: ${departure.iata}` : 'Depart'} className="tab-header tab-header-left" />
           <Tab label={destination ? `Destination: ${destination.iata}` : 'Destination'}
             className="tab-header tab-header-inner" disabled={departure === null} />
-          {/* the date and time come next */}
-          <Tab label="Date" className="tab-header tab-header-right" disabled />
+          <Tab label={dateLabel} className="tab-header tab-header-right"
+            disabled={departure === null || destination === null} />
         </Tabs>
       </div>
 
@@ -103,6 +113,15 @@ export default function BookFlightComponent() {
               onClear={clearDestination}
             />
           </>
+        }
+
+        {selectedTabIndex === dateTab && departure !== null && destination !== null &&
+          <DepartureTimeComponent
+            departure={departure}
+            destination={destination}
+            value={departureTime}
+            onChange={setDepartureTime}
+          />
         }
       </div>
     </div>
