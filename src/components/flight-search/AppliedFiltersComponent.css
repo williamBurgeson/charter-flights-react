@@ -1,0 +1,8 @@
+/* The chips wrap onto further lines as needed; Clear all follows the last one */
+.applied-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.75rem;
+}
