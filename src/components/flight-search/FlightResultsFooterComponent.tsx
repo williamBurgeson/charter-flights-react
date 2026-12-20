@@ -11,17 +11,18 @@ type Props = {
   searchParams?: FlightSearchParams | null
 }
 
-// Return a canonical string to use for the departFrom query param when
-// navigating from other pages into /flight-search. Prefer the component
-// supplied FlightSearchParams.departureDateFrom (a Date). Otherwise fall
-// back to the parsed query's departFrom value. Convert symbolic 'now'
-// into a concrete ISO timestamp at navigation time.
-function getCanonicalDepartFrom(q?: FlightQuery | null, searchParams?: FlightSearchParams | null): string | undefined {
-  if (searchParams?.departureDateFrom) return (searchParams.departureDateFrom as Date).toISOString()
-  const df = q?.departFrom
-  if (!df) return undefined
-  if (df === 'now') return new Date().toISOString()
-  return String(df)
+// The fixed time for asOf on the next page: the time this page's list started
+// from, so 'now' doesn't move on between pages and shift the list. None when
+// the user chose a departFrom date, which is fixed already.
+function getCanonicalAsOf(q?: FlightQuery | null, searchParams?: FlightSearchParams | null): string | undefined {
+  const userChoseDepartFrom = q?.departFrom !== undefined && q.departFrom !== 'now'
+  if (userChoseDepartFrom) {
+    return undefined
+  }
+  if (searchParams?.departureDateFrom) {
+    return searchParams.departureDateFrom.toISOString()
+  }
+  return new Date().toISOString()
 }
 
 export default function FlightResultsFooterComponent({ searchResults, searchParams }: Props) {
@@ -41,12 +42,13 @@ export default function FlightResultsFooterComponent({ searchResults, searchPara
       const sp = new URLSearchParams()
       const explicit = q?.explicitlySuppliedValues ?? {}
       for (const [k, v] of Object.entries(explicit)) sp.set(k, v)
-      // set departFrom using helper
-      const canonicalDepartFrom = getCanonicalDepartFrom(q, searchParams)
-      // Always the fixed time, even if the url already has departFrom: it may be
+      // Always the fixed time, even if the url already has asOf: it may be
       // 'now', which would otherwise be carried to the next page and give a
       // later starting time there, shifting the list between pages
-      if (canonicalDepartFrom) sp.set('departFrom', canonicalDepartFrom)
+      const canonicalAsOf = getCanonicalAsOf(q, searchParams)
+      if (canonicalAsOf) sp.set('asOf', canonicalAsOf)
+      // 'now' in departFrom is from older links; asOf has taken over its job
+      if (q?.departFrom === 'now') sp.delete('departFrom')
       sp.set('page', String(targetPage))
       sp.set('tab', 'results')
       navigate({ pathname: '/flight-search', search: toQueryString(sp) }, { state: currentPageVisitState() })

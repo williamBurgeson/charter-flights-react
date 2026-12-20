@@ -9,7 +9,10 @@ export type FlightQuery = {
   from: AirportSlot
   to: AirportSlot
   either: AirportSlot
-  // support date ranges for departure and return
+  // The moment the list starts from when no departFrom is chosen: 'now', or
+  // a fixed time written when paging, so later pages don't start later
+  asOf?: string
+  // support date ranges for departure and return (dates the user chose)
   departFrom?: string // ISO date YYYY-MM-DD
   departTo?: string // ISO date YYYY-MM-DD
   returnFrom?: string // ISO date YYYY-MM-DD
@@ -41,6 +44,7 @@ const parseParams = (sp: URLSearchParams): FlightQuery => {
     either: readAirportSlot(sp, 'either'),
     explicitlySuppliedValues : explicitlySuppliedValues,
   }
+  const asOf = sp.get('asOf')
   const departFrom = sp.get('departFrom')
   const departTo = sp.get('departTo')
   const returnFrom = sp.get('returnFrom')
@@ -50,6 +54,7 @@ const parseParams = (sp: URLSearchParams): FlightQuery => {
   const sort = sp.get('sort') ?? undefined
   const tab = (sp.get('tab') as FlightQuery['tab']) ?? undefined
 
+  if (asOf) q.asOf = asOf
   if (departFrom) q.departFrom = departFrom
   if (departTo) q.departTo = departTo
   if (returnFrom) q.returnFrom = returnFrom
@@ -66,6 +71,7 @@ const serialize = (q: FlightQuery): URLSearchParams => {
   writeAirportSlot(sp, 'from', q.from)
   writeAirportSlot(sp, 'to', q.to)
   writeAirportSlot(sp, 'either', q.either)
+  if (q.asOf) sp.set('asOf', q.asOf)
   if (q.departFrom) sp.set('departFrom', q.departFrom)
   if (q.departTo) sp.set('departTo', q.departTo)
   if (q.returnFrom) sp.set('returnFrom', q.returnFrom)

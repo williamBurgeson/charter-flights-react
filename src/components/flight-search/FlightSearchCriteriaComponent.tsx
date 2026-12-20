@@ -37,15 +37,15 @@ export default function FlightSearchCriteriaComponent({ onSearch }: Props) {
 
   // Write the criteria to the url, keeping the page size, and go back to the
   // first page; a new history entry, so Back returns to the previous search.
-  // departFrom goes too, so the new search lists flights from now rather than
-  // from when the last search was run. Then let the parent show the results.
+  // asOf goes too, so the new search lists flights from now rather than from
+  // when the last search was run. Then let the parent show the results.
   const handleSearch = () => {
     const next = new URLSearchParams(searchParams)
     writeAirportSlot(next, 'from', from)
     writeAirportSlot(next, 'to', to)
     writeAirportSlot(next, 'either', either)
     next.delete('page')
-    next.delete('departFrom')
+    next.delete('asOf')
     navigate({ search: toQueryString(next) }, { state: currentPageVisitState() })
     onSearch?.()
   }
