@@ -135,13 +135,21 @@ export default function AirportsByTerritoryFilterComponent({ value, onChange, on
 
   const trimmedNameOrCode = value.nameOrCode.trim()
 
+  // Clear empties the filter but doesn't search: like any other change, it
+  // only takes effect when the host searches
+  const isEmpty = trimmedNameOrCode === '' && value.continentCodes.length === 0 && value.countryCodes.length === 0
+  const handleClear = () => {
+    onChange({ nameOrCode: '', continentCodes: [], countryCodes: [] })
+  }
+
   return (
     <div className="airports-by-territory-filter search-filter">
-      {onSearch &&
-        <div className="search-filter-actions">
+      <div className="search-filter-actions">
+        <Button size="small" disabled={isEmpty} onClick={handleClear}>Clear</Button>
+        {onSearch &&
           <Button variant="contained" size="small" onClick={onSearch}>Search</Button>
-        </div>
-      }
+        }
+      </div>
 
       <div className="search-filter-sections">
         <Accordion disableGutters expanded={openSection === 'nameOrCode'} onChange={handleSectionChange('nameOrCode')}>
