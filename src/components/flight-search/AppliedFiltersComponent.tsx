@@ -108,6 +108,14 @@ export default function AppliedFiltersComponent({ criteria, onChange }: Props) {
       onDelete: () => onChange({ ...criteria, dates: { ...dates, to: null } }),
     })
   }
+  // Past flights only make a difference without a from date
+  if (dates.includePast && !dates.from) {
+    chips.push({
+      key: 'include-past',
+      label: 'Including past flights',
+      onDelete: () => onChange({ ...criteria, dates: { ...dates, includePast: false } }),
+    })
+  }
 
   if (chips.length === 0) {
     return null
@@ -115,7 +123,7 @@ export default function AppliedFiltersComponent({ criteria, onChange }: Props) {
 
   const handleClearAll = () => {
     const emptySlot: AirportSlot = { continentCodes: [], countryCodes: [], airportCodes: [] }
-    onChange({ from: emptySlot, to: emptySlot, either: emptySlot, dates: { from: null, to: null } })
+    onChange({ from: emptySlot, to: emptySlot, either: emptySlot, dates: { from: null, to: null, includePast: false } })
   }
 
   return (

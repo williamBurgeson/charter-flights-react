@@ -34,12 +34,17 @@ export default function FlightSearchResultsComponent({ defaultPageSize = 6 }: Pr
     const params: FlightSearchParams = {}
     params.pageIndex = snapshot.page - 1
     params.pageSize = snapshot.pageSize
-    // Flights from the start of the chosen from date if there is one, otherwise
-    // from asOf: a fixed time when paging, or now. Up to the end of the chosen
-    // to date, if any
-    const chosenDates = departureDatesToRange({ from: readPlainDate(snapshot.departFrom), to: readPlainDate(snapshot.departTo) })
+    // Flights from the start of the chosen from date if there is one;
+    // otherwise from the earliest flight if past flights are included, or
+    // else from asOf: a fixed time when paging, or now. Up to the end of the
+    // chosen to date, if any
+    const chosenDates = departureDatesToRange({
+      from: readPlainDate(snapshot.departFrom),
+      to: readPlainDate(snapshot.departTo),
+      includePast: snapshot.includePast,
+    })
     const asOf = snapshot.asOf === undefined || snapshot.asOf === 'now' ? new Date() : new Date(snapshot.asOf)
-    params.departureDateFrom = chosenDates.from ?? asOf
+    params.departureDateFrom = chosenDates.from ?? (snapshot.includePast ? undefined : asOf)
     params.departureDateTo = chosenDates.to
     // The criteria's airport slots; an empty one means any airport
     params.airportFromSearchParams = airportSlotToSearchParams(snapshot.from)

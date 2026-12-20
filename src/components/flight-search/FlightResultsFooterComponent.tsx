@@ -14,10 +14,11 @@ type Props = {
 
 // The fixed time for asOf on the next page: the time this page's list started
 // from, so 'now' doesn't move on between pages and shift the list. None when
-// the user chose a departFrom date, which is fixed already.
+// the user chose a departFrom date, which is fixed already, or past flights
+// are included, so the list starts with the earliest flight anyway.
 function getCanonicalAsOf(q?: FlightQuery | null, searchParams?: FlightSearchParams | null): string | undefined {
   const userChoseDepartFrom = readPlainDate(q?.departFrom) !== null
-  if (userChoseDepartFrom) {
+  if (userChoseDepartFrom || q?.includePast) {
     return undefined
   }
   if (searchParams?.departureDateFrom) {

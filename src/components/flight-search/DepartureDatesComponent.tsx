@@ -1,5 +1,8 @@
 import dayjs, { type Dayjs } from 'dayjs'
 import Stack from '@mui/material/Stack'
+import FormControlLabel from '@mui/material/FormControlLabel'
+import FormHelperText from '@mui/material/FormHelperText'
+import Switch from '@mui/material/Switch'
 import { DatePicker } from '@mui/x-date-pickers/DatePicker'
 
 // The departure dates chosen, as plain dates ('2026-09-14'), or null for none.
@@ -7,6 +10,9 @@ import { DatePicker } from '@mui/x-date-pickers/DatePicker'
 export type DepartureDates = {
   from: string | null
   to: string | null
+  // Without a from date, whether the list starts with the earliest flight
+  // rather than now. With a from date it makes no difference
+  includePast: boolean
 }
 
 type Props = {
@@ -30,7 +36,8 @@ function toDayjs(date: string | null): Dayjs | null {
   return date === null ? null : dayjs(date)
 }
 
-// Choosing a range of departure dates; either end may be left empty.
+// Choosing a range of departure dates; either end may be left empty. Without
+// a from date the list starts now, unless past flights are switched on.
 // Only displays and reports changes; the host decides when to search.
 export default function DepartureDatesComponent({ value, onChange }: Props) {
   const from = toDayjs(value.from)
@@ -51,6 +58,23 @@ export default function DepartureDatesComponent({ value, onChange }: Props) {
         onChange={(d) => onChange({ ...value, to: toPlainDate(d) })}
         slotProps={{ field: { clearable: true } }}
       />
+      {/* Disabled rather than hidden while a from date is set, with a hint,
+          so it is clear why it does nothing then */}
+      <div>
+        <FormControlLabel
+          label="Show past flights"
+          disabled={from !== null}
+          control={
+            <Switch
+              checked={value.includePast && from === null}
+              onChange={(e) => onChange({ ...value, includePast: e.target.checked })}
+            />
+          }
+        />
+        {from !== null &&
+          <FormHelperText>The from date sets where the list starts</FormHelperText>
+        }
+      </div>
     </Stack>
   )
 }

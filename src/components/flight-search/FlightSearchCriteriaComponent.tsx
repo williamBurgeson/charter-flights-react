@@ -18,9 +18,10 @@ function slotLabel(name: string, slot: AirportSlot): string {
   return count > 0 ? `${name} (${count})` : name
 }
 
-// The Dates tab label, with how many of the two dates are set, e.g. "Dates (1)"
+// The Dates tab label, with how many settings are in use, e.g. "Dates (1)":
+// each date, and past flights (which only counts without a from date)
 function datesLabel(dates: DepartureDates): string {
-  const count = (dates.from ? 1 : 0) + (dates.to ? 1 : 0)
+  const count = (dates.from ? 1 : 0) + (dates.to ? 1 : 0) + (dates.includePast && !dates.from ? 1 : 0)
   return count > 0 ? `Dates (${count})` : 'Dates'
 }
 

@@ -2,6 +2,7 @@ import { useMemo, useCallback } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { currentPageVisitState } from '../utils/page-visit'
 import { readAirportSlot, writeAirportSlot } from '../utils/airport-slot-query-string'
+import { readIncludePast } from '../utils/departure-dates-query-string'
 import type { AirportSlot } from '../components/flight-search/AirportSlotComponent'
 
 export type FlightQuery = {
@@ -12,6 +13,9 @@ export type FlightQuery = {
   // The moment the list starts from when no departFrom is chosen: 'now', or
   // a fixed time written when paging, so later pages don't start later
   asOf?: string
+  // Whether the list starts with the earliest flight rather than now, when
+  // no departFrom is chosen (?past=1)
+  includePast: boolean
   // support date ranges for departure and return (dates the user chose)
   departFrom?: string // ISO date YYYY-MM-DD
   departTo?: string // ISO date YYYY-MM-DD
@@ -42,6 +46,7 @@ const parseParams = (sp: URLSearchParams): FlightQuery => {
     from: readAirportSlot(sp, 'from'),
     to: readAirportSlot(sp, 'to'),
     either: readAirportSlot(sp, 'either'),
+    includePast: readIncludePast(sp.get('past')),
     explicitlySuppliedValues : explicitlySuppliedValues,
   }
   const asOf = sp.get('asOf')
@@ -72,6 +77,7 @@ const serialize = (q: FlightQuery): URLSearchParams => {
   writeAirportSlot(sp, 'to', q.to)
   writeAirportSlot(sp, 'either', q.either)
   if (q.asOf) sp.set('asOf', q.asOf)
+  if (q.includePast) sp.set('past', '1')
   if (q.departFrom) sp.set('departFrom', q.departFrom)
   if (q.departTo) sp.set('departTo', q.departTo)
   if (q.returnFrom) sp.set('returnFrom', q.returnFrom)
