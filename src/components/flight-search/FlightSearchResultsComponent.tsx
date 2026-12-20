@@ -6,6 +6,7 @@ import './FlightSearchResultsComponent.css'
 import FlightItemDisplayComponent from './FlightItemDisplayComponent'
 import FlightResultsFooterComponent from './FlightResultsFooterComponent'
 import { airportSlotToSearchParams } from '../../utils/airport-slot-query-string'
+import { departureDatesToRange, readPlainDate } from '../../utils/departure-dates-query-string'
 
 type Props = {
   // Rows per page when the url doesn't give a pageSize (the home page uses 8)
@@ -33,11 +34,13 @@ export default function FlightSearchResultsComponent({ defaultPageSize = 6 }: Pr
     const params: FlightSearchParams = {}
     params.pageIndex = snapshot.page - 1
     params.pageSize = snapshot.pageSize
-    // Flights from the chosen date if there is one, otherwise from asOf: a
-    // fixed time when paging, or now. ('now' in departFrom is from older links)
-    const chosenDepartFrom = snapshot.departFrom === 'now' ? undefined : snapshot.departFrom
+    // Flights from the start of the chosen from date if there is one, otherwise
+    // from asOf: a fixed time when paging, or now. Up to the end of the chosen
+    // to date, if any
+    const chosenDates = departureDatesToRange({ from: readPlainDate(snapshot.departFrom), to: readPlainDate(snapshot.departTo) })
     const asOf = snapshot.asOf === undefined || snapshot.asOf === 'now' ? new Date() : new Date(snapshot.asOf)
-    params.departureDateFrom = chosenDepartFrom ? new Date(chosenDepartFrom) : asOf
+    params.departureDateFrom = chosenDates.from ?? asOf
+    params.departureDateTo = chosenDates.to
     // The criteria's airport slots; an empty one means any airport
     params.airportFromSearchParams = airportSlotToSearchParams(snapshot.from)
     params.airportToSearchParams = airportSlotToSearchParams(snapshot.to)

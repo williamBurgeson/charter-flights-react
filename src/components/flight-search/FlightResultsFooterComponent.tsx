@@ -5,6 +5,7 @@ import type { FlightQuery } from '../../hooks/useFlightQueryParams'
 import type { FlightSearchResult, FlightSearchParams } from '../../hooks/useFlightSearch'
 import { currentPageVisitState } from '../../utils/page-visit'
 import { toQueryString } from '../../utils/query-string-utils'
+import { readPlainDate } from '../../utils/departure-dates-query-string'
 
 type Props = {
   searchResults?: FlightSearchResult | null
@@ -15,7 +16,7 @@ type Props = {
 // from, so 'now' doesn't move on between pages and shift the list. None when
 // the user chose a departFrom date, which is fixed already.
 function getCanonicalAsOf(q?: FlightQuery | null, searchParams?: FlightSearchParams | null): string | undefined {
-  const userChoseDepartFrom = q?.departFrom !== undefined && q.departFrom !== 'now'
+  const userChoseDepartFrom = readPlainDate(q?.departFrom) !== null
   if (userChoseDepartFrom) {
     return undefined
   }
@@ -47,8 +48,9 @@ export default function FlightResultsFooterComponent({ searchResults, searchPara
       // later starting time there, shifting the list between pages
       const canonicalAsOf = getCanonicalAsOf(q, searchParams)
       if (canonicalAsOf) sp.set('asOf', canonicalAsOf)
-      // 'now' in departFrom is from older links; asOf has taken over its job
-      if (q?.departFrom === 'now') sp.delete('departFrom')
+      // A departFrom that isn't a plain date ('now', or a full time) is from
+      // older links; asOf has taken over its job
+      if (q?.departFrom !== undefined && readPlainDate(q.departFrom) === null) sp.delete('departFrom')
       sp.set('page', String(targetPage))
       sp.set('tab', 'results')
       navigate({ pathname: '/flight-search', search: toQueryString(sp) }, { state: currentPageVisitState() })

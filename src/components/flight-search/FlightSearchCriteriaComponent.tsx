@@ -6,7 +6,9 @@ import Button from '@mui/material/Button'
 import '../common/tabs.css'
 import './FlightSearchCriteriaComponent.css'
 import AirportSlotComponent, { type AirportSlot } from './AirportSlotComponent'
+import DepartureDatesComponent, { type DepartureDates } from './DepartureDatesComponent'
 import { readAirportSlot, writeAirportSlot } from '../../utils/airport-slot-query-string'
+import { readDepartureDates, writeDepartureDates } from '../../utils/departure-dates-query-string'
 import { toQueryString } from '../../utils/query-string-utils'
 import { currentPageVisitState } from '../../utils/page-visit'
 
@@ -16,13 +18,20 @@ function slotLabel(name: string, slot: AirportSlot): string {
   return count > 0 ? `${name} (${count})` : name
 }
 
+// The Dates tab label, with how many of the two dates are set, e.g. "Dates (1)"
+function datesLabel(dates: DepartureDates): string {
+  const count = (dates.from ? 1 : 0) + (dates.to ? 1 : 0)
+  return count > 0 ? `Dates (${count})` : 'Dates'
+}
+
 type Props = {
   // Called after Search has written the criteria to the url, e.g. to show Results
   onSearch?: () => void
 }
 
-// The flight search criteria: a From, To and Either slot, one tab each, with
-// one Search button for them all. Holds the three slots as a draft.
+// The flight search criteria: a From, To and Either slot and the departure
+// dates, one tab each, with one Search button for them all. Holds them all as
+// a draft.
 export default function FlightSearchCriteriaComponent({ onSearch }: Props) {
   const [selectedTabIndex, setSelectedTabIndex] = useState(0)
 
@@ -34,6 +43,7 @@ export default function FlightSearchCriteriaComponent({ onSearch }: Props) {
   const [from, setFrom] = useState<AirportSlot>(() => readAirportSlot(searchParams, 'from'))
   const [to, setTo] = useState<AirportSlot>(() => readAirportSlot(searchParams, 'to'))
   const [either, setEither] = useState<AirportSlot>(() => readAirportSlot(searchParams, 'either'))
+  const [dates, setDates] = useState<DepartureDates>(() => readDepartureDates(searchParams))
 
   // Write the criteria to the url, keeping the page size, and go back to the
   // first page; a new history entry, so Back returns to the previous search.
@@ -44,6 +54,7 @@ export default function FlightSearchCriteriaComponent({ onSearch }: Props) {
     writeAirportSlot(next, 'from', from)
     writeAirportSlot(next, 'to', to)
     writeAirportSlot(next, 'either', either)
+    writeDepartureDates(next, dates)
     next.delete('page')
     next.delete('asOf')
     navigate({ search: toQueryString(next) }, { state: currentPageVisitState() })
@@ -60,7 +71,8 @@ export default function FlightSearchCriteriaComponent({ onSearch }: Props) {
         <Tabs value={selectedTabIndex} onChange={(_, v) => setSelectedTabIndex(v)} aria-label="flight search criteria tabs">
           <Tab label={slotLabel('From', from)} className="tab-header tab-header-left" />
           <Tab label={slotLabel('To', to)} className="tab-header tab-header-inner" />
-          <Tab label={slotLabel('Either', either)} className="tab-header tab-header-right" />
+          <Tab label={slotLabel('Either', either)} className="tab-header tab-header-inner" />
+          <Tab label={datesLabel(dates)} className="tab-header tab-header-right" />
         </Tabs>
       </div>
 
@@ -70,6 +82,7 @@ export default function FlightSearchCriteriaComponent({ onSearch }: Props) {
         {selectedTabIndex === 0 && <AirportSlotComponent value={from} onChange={setFrom} />}
         {selectedTabIndex === 1 && <AirportSlotComponent value={to} onChange={setTo} />}
         {selectedTabIndex === 2 && <AirportSlotComponent value={either} onChange={setEither} />}
+        {selectedTabIndex === 3 && <DepartureDatesComponent value={dates} onChange={setDates} />}
       </div>
     </div>
   )
