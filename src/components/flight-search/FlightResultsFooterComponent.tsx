@@ -4,6 +4,7 @@ import useFlightQueryParams from '../../hooks/useFlightQueryParams'
 import type { FlightQuery } from '../../hooks/useFlightQueryParams'
 import type { FlightSearchResult, FlightSearchParams } from '../../hooks/useFlightSearch'
 import { currentPageVisitState } from '../../utils/page-visit'
+import { toQueryString } from '../../utils/query-string-utils'
 
 type Props = {
   searchResults?: FlightSearchResult | null
@@ -48,7 +49,7 @@ export default function FlightResultsFooterComponent({ searchResults, searchPara
       if (canonicalDepartFrom) sp.set('departFrom', canonicalDepartFrom)
       sp.set('page', String(targetPage))
       sp.set('tab', 'results')
-      navigate({ pathname: '/flight-search', search: `?${sp.toString()}` }, { state: currentPageVisitState() })
+      navigate({ pathname: '/flight-search', search: toQueryString(sp) }, { state: currentPageVisitState() })
     },
     [getQuery, navigate, searchParams]
   )

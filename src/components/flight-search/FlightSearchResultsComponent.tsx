@@ -5,6 +5,7 @@ import type { FlightQuery } from '../../hooks/useFlightQueryParams'
 import './FlightSearchResultsComponent.css'
 import FlightItemDisplayComponent from './FlightItemDisplayComponent'
 import FlightResultsFooterComponent from './FlightResultsFooterComponent'
+import { airportSlotToSearchParams } from '../../utils/airport-slot-query-string'
 
 type Props = {
   // Rows per page when the url doesn't give a pageSize (the home page uses 8)
@@ -36,6 +37,10 @@ export default function FlightSearchResultsComponent({ defaultPageSize = 6 }: Pr
     params.pageIndex = snapshot.page - 1
     params.pageSize = snapshot.pageSize
     params.departureDateFrom = new Date(snapshot.departFrom!)
+    // The criteria's airport slots; an empty one means any airport
+    params.airportFromSearchParams = airportSlotToSearchParams(snapshot.from)
+    params.airportToSearchParams = airportSlotToSearchParams(snapshot.to)
+    params.airportEitherSearchParams = airportSlotToSearchParams(snapshot.either)
 
     return params
   }, [defaultPageSize])

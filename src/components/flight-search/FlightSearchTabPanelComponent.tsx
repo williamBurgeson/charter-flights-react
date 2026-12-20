@@ -24,11 +24,13 @@ export default function FlightSearchTabPanelComponent() {
           </Tabs>
         </div>
 
-  <TabPanel value={selectedTabIndex} index={0}>
+        {/* Criteria stays mounted, just hidden, while Results shows, so an
+            unsearched draft keeps its state when switching between the tabs */}
+        <Box sx={{ p: 2 }} hidden={selectedTabIndex !== 0}>
           <div className="flight-search-tab-panel-criteria">
-            <FlightSearchCriteriaComponent />
+            <FlightSearchCriteriaComponent onSearch={() => setSelectedTabIndex(1)} />
           </div>
-        </TabPanel>
+        </Box>
   <TabPanel value={selectedTabIndex} index={1}>
           <div className="flight-search-tab-panel-results">
             <FlightSearchResultsComponent />

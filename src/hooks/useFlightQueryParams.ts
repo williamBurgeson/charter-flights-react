@@ -1,10 +1,14 @@
 import { useMemo, useCallback } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { currentPageVisitState } from '../utils/page-visit'
+import { readAirportSlot, writeAirportSlot } from '../utils/airport-slot-query-string'
+import type { AirportSlot } from '../components/flight-search/AirportSlotComponent'
 
 export type FlightQuery = {
-  origin?: string
-  dest?: string
+  // The airport slots of the criteria; empty if not in the url
+  from: AirportSlot
+  to: AirportSlot
+  either: AirportSlot
   // support date ranges for departure and return
   departFrom?: string // ISO date YYYY-MM-DD
   departTo?: string // ISO date YYYY-MM-DD
@@ -31,9 +35,12 @@ const parseParams = (sp: URLSearchParams): FlightQuery => {
     explicitlySuppliedValues[k] = v
   }    
 
-  const q: FlightQuery = { explicitlySuppliedValues : explicitlySuppliedValues }
-  const origin = sp.get('origin')
-  const dest = sp.get('dest')
+  const q: FlightQuery = {
+    from: readAirportSlot(sp, 'from'),
+    to: readAirportSlot(sp, 'to'),
+    either: readAirportSlot(sp, 'either'),
+    explicitlySuppliedValues : explicitlySuppliedValues,
+  }
   const departFrom = sp.get('departFrom')
   const departTo = sp.get('departTo')
   const returnFrom = sp.get('returnFrom')
@@ -43,8 +50,6 @@ const parseParams = (sp: URLSearchParams): FlightQuery => {
   const sort = sp.get('sort') ?? undefined
   const tab = (sp.get('tab') as FlightQuery['tab']) ?? undefined
 
-  if (origin) q.origin = origin
-  if (dest) q.dest = dest
   if (departFrom) q.departFrom = departFrom
   if (departTo) q.departTo = departTo
   if (returnFrom) q.returnFrom = returnFrom
@@ -58,8 +63,9 @@ const parseParams = (sp: URLSearchParams): FlightQuery => {
 
 const serialize = (q: FlightQuery): URLSearchParams => {
   const sp = new URLSearchParams()
-  if (q.origin) sp.set('origin', q.origin)
-  if (q.dest) sp.set('dest', q.dest)
+  writeAirportSlot(sp, 'from', q.from)
+  writeAirportSlot(sp, 'to', q.to)
+  writeAirportSlot(sp, 'either', q.either)
   if (q.departFrom) sp.set('departFrom', q.departFrom)
   if (q.departTo) sp.set('departTo', q.departTo)
   if (q.returnFrom) sp.set('returnFrom', q.returnFrom)
