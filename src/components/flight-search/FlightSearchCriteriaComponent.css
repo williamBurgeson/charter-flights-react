@@ -1,0 +1,10 @@
+/* Search button, top right, above the slot tabs */
+.flight-search-criteria-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 0.5rem;
+}
+
+.flight-search-criteria-slot {
+  padding-top: 0.5rem;
+}
