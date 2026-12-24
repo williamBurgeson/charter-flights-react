@@ -10,8 +10,6 @@ import LocationOfferComponent from './LocationOfferComponent'
 import { placeAlong } from './route-progress'
 import { useFlightAnimation } from './useFlightAnimation'
 import { useOpeningPosition } from './useOpeningPosition'
-import { useDistanceCalculator } from '../../hooks/useDistanceCalculator'
-import { useFlightTimeCalculator } from '../../hooks/useFlightTimeCalculator'
 import type { GeoPoint } from '../../models/geo-types'
 import { greatCirclePath } from '../../utils/great-circle'
 import { placeUnderSun } from '../../utils/sun-position'
@@ -28,13 +26,14 @@ const planeSize = 34 // from nose to tail, in pixels
 const clockStep = 5 * 60 * 1000 // in milliseconds. Any less in flight and it's a blur
 
 // The route between two places on the globe, or just the globe without them. The
-// flight starts by itself, and clicking the globe replays it. departsAt: for day and
-// night to be as they are then, or as they are now without it. timeZones: to
-// show the time at both airports, at the plane and in UTC
-export default function FlightRouteGlobeComponent({ from, to, departsAt, timeZones }: {
+// flight starts by itself, and clicking the globe replays it. Day and night
+// are as they are at the time, moving on from departsAt to arrivesAt. timeZones: to show
+// the time at both airports, at the plane and in UTC
+export default function FlightRouteGlobeComponent({ from, to, departsAt, arrivesAt = departsAt, timeZones }: {
   from?: GeoPoint
   to?: GeoPoint
-  departsAt?: Date
+  departsAt: Date
+  arrivesAt?: Date
   timeZones?: { from: FlightClock; to: FlightClock; at: (place: GeoPoint) => string }
 }) {
   const globeRef = useRef<GlobeHandle>(null)
@@ -53,18 +52,11 @@ export default function FlightRouteGlobeComponent({ from, to, departsAt, timeZon
   // Waiting at the departure airport until the flight starts
   const models = useMemo(() => planeAt(0), [planeAt])
 
-  // The time, for the clocks and day and night: when it leaves, moving on as it flies
-  const { calculateDistance } = useDistanceCalculator()
-  const { getArrivalTime } = useFlightTimeCalculator()
-  const takeOffRef = useRef(new Date(0))
   const clocksRef = useRef<FlightClocksHandle>(null)
-  const initialTime = useMemo(() => departsAt ?? new Date(), [departsAt])
-  const sun = useMemo(() => placeUnderSun(initialTime), [initialTime])
-  const timeDuring = (fraction: number): Date => {
-    const takeOff = takeOffRef.current
-    const landing = from && to ? getArrivalTime(takeOff, calculateDistance(from, to)) : takeOff
-    return new Date(takeOff.getTime() + fraction * (landing.getTime() - takeOff.getTime()))
-  }
+  const sun = useMemo(() => placeUnderSun(departsAt), [departsAt])
+  const timeDuring = (fraction: number): Date => (
+    new Date(departsAt.getTime() + fraction * (arrivesAt.getTime() - departsAt.getTime()))
+  )
 
   const readClocks = (time: Date, fraction: number): FlightClocksReading | undefined => (
     route && timeZones && {
@@ -77,7 +69,7 @@ export default function FlightRouteGlobeComponent({ from, to, departsAt, timeZon
       ],
     }
   )
-  const initialReading = readClocks(initialTime, 0)
+  const initialReading = readClocks(departsAt, 0)
 
   // The globe opens where the user is, if we may know, before going to the departure airport
   const { status: openingStatus, known: knownPosition, locate, settle } = useOpeningPosition()
@@ -105,9 +97,6 @@ export default function FlightRouteGlobeComponent({ from, to, departsAt, timeZon
       }
     },
     onMove: (fraction) => {
-      if (fraction === 0) {
-        takeOffRef.current = departsAt ?? new Date()
-      }
       globeRef.current?.drawModels(planeAt(fraction))
       const time = timeDuring(fraction)
       globeRef.current?.drawSun(placeUnderSun(time))
@@ -145,7 +134,7 @@ export default function FlightRouteGlobeComponent({ from, to, departsAt, timeZon
         }
       </div>
       {initialReading &&
-        <FlightClocksComponent key={`${timeZones?.from.label} ${timeZones?.to.label} ${initialTime.getTime()}`} ref={clocksRef}
+        <FlightClocksComponent key={`${timeZones?.from.label} ${timeZones?.to.label} ${departsAt.getTime()}`} ref={clocksRef}
           initialReading={initialReading} />
       }
       {route &&

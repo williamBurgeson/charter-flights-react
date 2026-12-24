@@ -337,8 +337,8 @@ header {
   margin-top: 0.15rem;
 }
 
-/* the link to a flight's route, under its times. Two classes, to win over MUI's own */
-.date .view-route {
+/* the link to a flight's animation, under its times. Two classes, to win over MUI's own */
+.date .flight-animation-link {
   margin-top: 0.15rem;
   padding: 0 0.4rem;
   text-transform: none;

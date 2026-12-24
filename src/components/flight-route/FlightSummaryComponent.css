@@ -1,0 +1,46 @@
+/* The two airports, with the flight between them */
+.flight-summary {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+  text-align: left;
+}
+
+.flight-summary > :last-child {
+  text-align: right;
+}
+
+.flight-summary-middle {
+  align-self: center;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.flight-summary-code {
+  font-size: 1.6rem;
+  font-weight: bold;
+}
+
+.flight-summary-detail {
+  font-size: 0.9rem;
+  color: #555;
+}
+
+.flight-summary-time {
+  margin-top: 0.2rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.flight-summary-arrow {
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+@media (max-width: 420px) {
+  .flight-summary {
+    gap: 0.4rem;
+    font-size: 0.9rem;
+  }
+}

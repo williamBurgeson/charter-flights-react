@@ -4,9 +4,14 @@ import Button from '@mui/material/Button'
 import Typography from '@mui/material/Typography'
 import './FlightRouteComponent.css'
 import ErrorBoundaryComponent from '../ErrorBoundaryComponent'
+import FlightSummaryComponent from './FlightSummaryComponent'
 import { useAirports } from '../../hooks/data/useAirports'
+import { useTerritories } from '../../hooks/data/useTerritories'
 import { useTimeZones } from '../../hooks/data/useTimeZones'
+import { useDistanceCalculator } from '../../hooks/useDistanceCalculator'
+import { useFlightTimeCalculator } from '../../hooks/useFlightTimeCalculator'
 import type { Airport } from '../../models/airport.model'
+import type { Territory } from '../../models/territory.model'
 import type { TimeZone } from '../../models/timezone.model'
 import { makeTimeZoneLookup } from '../../utils/time-zone-at'
 
@@ -52,7 +57,9 @@ export default function FlightRouteComponent() {
   const fromCode = readCode(searchParams, 'from')
   const toCode = readCode(searchParams, 'to')
   const departText = readCode(searchParams, 'depart')
-  const departsAt = useMemo(() => readTime(departText), [departText])
+  const chosenTime = useMemo(() => readTime(departText), [departText])
+  const [openedAt] = useState(() => new Date())
+  const departsAt = chosenTime ?? openedAt
 
   const { getAll: getAllAirports } = useAirports()
   const [airports, setAirports] = useState<Airport[] | null>(null) // null until loaded
@@ -84,11 +91,26 @@ export default function FlightRouteComponent() {
     return { from: { label: from.iata, timeZone: at(from) }, to: { label: to.iata, timeZone: at(to) }, at }
   }, [airports, allTimeZones, from, to])
 
+  // For the countries' names. The summary does without if this fails
+  const { getAll: getAllTerritories } = useTerritories()
+  const [territories, setTerritories] = useState<Territory[]>([])
+
+  useEffect(() => {
+    getAllTerritories().then(setTerritories).catch((e) => console.error('Could not load the territories', e))
+  }, [getAllTerritories])
+
+  const countryOf = (airport: Airport) => territories.find((t) => t.code === airport.country)?.name
+
+  const { calculateDistance } = useDistanceCalculator()
+  const { calculateFlightTime, getArrivalTime } = useFlightTimeCalculator()
+  const distanceKm = from && to ? calculateDistance(from, to) : 0
+  const arrivesAt = getArrivalTime(departsAt, distanceKm)
+
   // What to tell the user if there is no route to show
   const findProblem = (): string | null => {
     if (fromCode === '' && toCode === '') return `No flight chosen. Add one to the address, e.g. ${exampleSearch}`
     if (fromCode === '' || toCode === '') return `The address needs both airports, e.g. ${exampleSearch}`
-    if (departText !== '' && !departsAt) return 'The departure time should be in UTC, e.g. depart=2026-12-24T18:00Z'
+    if (departText !== '' && !chosenTime) return 'The departure time should be in UTC, e.g. depart=2026-12-24T18:00Z'
     if (loadFailed) return 'Sorry, the airports could not be loaded'
     if (airports === null) return null
     if (!from) return `No airport found with the code ${fromCode}`
@@ -102,12 +124,20 @@ export default function FlightRouteComponent() {
 
   return (
     <div className="flight-route">
-      <Typography className="flight-route-heading" color={isError ? 'error' : undefined}>
-        {problem ?? (from && to ? `${from.name} (${from.iata}) to ${to.name} (${to.iata})` : 'Loading airports...')}
-      </Typography>
+      {problem === null && from && to
+        ? <FlightSummaryComponent duration={calculateFlightTime(distanceKm)} distanceKm={distanceKm}
+            from={{ airport: from, country: countryOf(from), time: departsAt, timeZone: timeZones?.from.timeZone }}
+            to={{ airport: to, country: countryOf(to), time: arrivesAt, timeZone: timeZones?.to.timeZone }} />
+        : <Typography className="flight-route-heading" color={isError ? 'error' : undefined}>
+            {problem ?? 'Loading airports...'}
+          </Typography>
+      }
       <ErrorBoundaryComponent fallback={globeFailed}>
         <Suspense fallback={<p>Loading globe...</p>}>
-          {problem === null ? <FlightRouteGlobeComponent from={from} to={to} departsAt={departsAt} timeZones={timeZones} /> : <FlightRouteGlobeComponent />}
+          {problem === null
+            ? <FlightRouteGlobeComponent from={from} to={to} departsAt={departsAt} arrivesAt={arrivesAt} timeZones={timeZones} />
+            : <FlightRouteGlobeComponent departsAt={departsAt} />
+          }
         </Suspense>
       </ErrorBoundaryComponent>
     </div>
