@@ -6,7 +6,7 @@ import { splitCodes } from './query-string-utils'
 // The flight search's airport slots, and the prefix of each in the url
 export type AirportSlotName = 'from' | 'to' | 'either'
 
-// A slot from the url, e.g. ?fromContinents=EU&fromCountries=UK&fromAirports=EGLL,LFPG
+// A slot from the url, e.g. ?fromContinents=EU&fromCountries=UK&fromAirports=LHR,CDG
 export function readAirportSlot(searchParams: URLSearchParams, name: AirportSlotName): AirportSlot {
   return {
     continentCodes: splitCodes(searchParams.get(`${name}Continents`) ?? ''),

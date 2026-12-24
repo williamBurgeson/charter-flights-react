@@ -26,8 +26,8 @@ type Props = {
 // One chip for each criterion of the search, which can each be removed on its
 // own, plus Clear all. Shows nothing when there are no criteria.
 export default function AppliedFiltersComponent({ criteria, onChange }: Props) {
-  // Names to show for the codes: continent and territory names, and airports'
-  // IATA codes. Until they load, a chip shows the code itself
+  // Names to show for the codes: continent and territory names, and IATA codes for
+  // the ICAO ones in old links. Until they load, a chip shows the code itself
   const { getByCodeValues: getContinentsByCode } = useContinents()
   const { getByCodeValues: getTerritoriesByCode } = useTerritories()
   const { getByCodeValues: getAirportsByCode } = useAirports()

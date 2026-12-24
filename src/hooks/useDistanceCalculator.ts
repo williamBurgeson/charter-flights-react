@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 
 import type { Airport } from "../models/airport.model";
+import { isAirportIn } from "../utils/airport-codes";
 import type { ContinentCode } from "../models/continent.model";
 import type { GeoPoint } from "../models/geo-types";
 import { useAirportSearch, type AirportSearchParams } from "./useAirportSearch";
@@ -171,7 +172,7 @@ function determineMatchReason(
   countryCodes?: string[],
   continentCodes?: ContinentCode[]
 ): MatchReason {
-  if (airportCodes?.includes(airport.code)) return "nearest-N";
+  if (isAirportIn(airportCodes ?? [], airport)) return "nearest-N";
   if (countryCodes?.includes(airport.country)) return "nearest-N";
   if (airport.continent && continentCodes?.includes(airport.continent as ContinentCode)) return "continent-match";
   return "nearest-N";

@@ -127,8 +127,8 @@ export default function BookFlightComponent() {
     const search = new URLSearchParams()
     const emptySlot = { continentCodes: [], countryCodes: [], airportCodes: [] }
     writeFlightCriteria(search, {
-      from: { ...emptySlot, airportCodes: [departure.code] },
-      to: { ...emptySlot, airportCodes: [destination.code] },
+      from: { ...emptySlot, airportCodes: [departure.iata] },
+      to: { ...emptySlot, airportCodes: [destination.iata] },
       either: emptySlot,
       dates: { from: userDate, to: userDate, includePast: false },
     })
@@ -175,7 +175,7 @@ export default function BookFlightComponent() {
             </Typography>
             <AirportPickerComponent
               single
-              selectedAirportCodes={departure ? [departure.code] : []}
+              selectedAirportCodes={departure ? [departure.iata] : []}
               onAirportClick={chooseDeparture}
               onRemove={clearDeparture}
               onClear={clearDeparture}
@@ -193,7 +193,7 @@ export default function BookFlightComponent() {
             }
             <AirportPickerComponent
               single
-              selectedAirportCodes={destination ? [destination.code] : []}
+              selectedAirportCodes={destination ? [destination.iata] : []}
               onAirportClick={chooseDestination}
               onRemove={clearDestination}
               onClear={clearDestination}

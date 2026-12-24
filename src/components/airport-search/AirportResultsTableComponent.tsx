@@ -1,5 +1,6 @@
 import './AirportResultsTableComponent.css'
 import type { Airport } from '../../models/airport.model'
+import { isAirportIn } from '../../utils/airport-codes'
 
 // One row of the table; distance only when the search worked one out
 export type AirportResultRow = {
@@ -24,7 +25,7 @@ type Props = {
   // If given, rows can be clicked (or Enter/Space), and the table reports the
   // airport; what a click means (such as selecting it) is up to the host
   onAirportClick?: (airport: Airport) => void
-  // Codes of the airports to show as selected; leave out for none
+  // IATA codes of the airports to show as selected; leave out for none
   selectedAirportCodes?: string[]
 }
 
@@ -32,7 +33,7 @@ type Props = {
 // Only displays the rows it is given; searching and paging are up to the host.
 export default function AirportResultsTableComponent({ rows, distanceUnits, sortable = false, sort, onSortChange, onAirportClick, selectedAirportCodes }: Props) {
   const showDistance = distanceUnits !== undefined
-  const selectedCodes = new Set(selectedAirportCodes ?? [])
+  const selectedCodes = selectedAirportCodes ?? []
   const rowsAreClickable = onAirportClick !== undefined
 
   // Enter or Space on a focused row acts like a click
@@ -86,7 +87,7 @@ export default function AirportResultsTableComponent({ rows, distanceUnits, sort
         {rows.map((r) => (
           <tr
             key={r.airport.code}
-            className={`${rowsAreClickable ? 'clickable' : ''} ${selectedCodes.has(r.airport.code) ? 'selected' : ''}`}
+            className={`${rowsAreClickable ? 'clickable' : ''} ${isAirportIn(selectedCodes, r.airport) ? 'selected' : ''}`}
             onClick={rowsAreClickable ? () => onAirportClick(r.airport) : undefined}
             onKeyDown={rowsAreClickable ? (e) => handleRowKeyDown(e, r.airport) : undefined}
             tabIndex={rowsAreClickable ? 0 : undefined}

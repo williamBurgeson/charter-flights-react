@@ -5,9 +5,10 @@ import { useTerritories } from "./data/useTerritories";
 import type { Airport } from "../models/airport.model";
 import type { Territory } from "../models/territory.model";
 import type { GeoRegion } from "../models/geo-types";
+import { isAirportIn } from "../utils/airport-codes";
 
 export interface HierarchicalAirportSearchParams {
-  airportCodes?: string[];
+  airportCodes?: string[]; // IATA, or ICAO
   countryCodes?: string[];
   continentCodes?: ContinentCode[];
 }
@@ -138,7 +139,7 @@ export function convertGeoRegionToLatLonBounds(geoRegion: GeoRegion): LatLonBoun
 }
 
 export function useAirportSearch() {
-  const { filterByCountryValues: filterAirportsByCountryValues, getByCodeValues: filterAirportsByCodeValues, getAll: getAllAirports } = useAirports();
+  const { filterByCountryValues: filterAirportsByCountryValues, getAll: getAllAirports } = useAirports();
   
   const {
     filterByContinentsValues : filterCountriesByContinentsValues,
@@ -212,7 +213,7 @@ export function useAirportSearch() {
 
       return candidateAirports.filter(a =>
         (territoryCodes?.has(a.country) ?? false) ||
-        (params.airportCodes?.includes(a.code) ?? false)
+        isAirportIn(params.airportCodes ?? [], a)
       );
     }
 
@@ -221,7 +222,8 @@ export function useAirportSearch() {
     }
 
     if (params.airportCodes?.length) {
-      const airportsFromCodes = await filterAirportsByCodeValues(params.airportCodes);
+      const airportCodes = params.airportCodes;
+      const airportsFromCodes = (await getAllAirports()).filter(a => isAirportIn(airportCodes, a));
 
       if (candidateAirports === null) {
         candidateAirports = airportsFromCodes;
@@ -234,7 +236,7 @@ export function useAirportSearch() {
     }
 
     return candidateAirports;
-  }, [getCandidateCountries, filterAirportsByCountryValues, filterAirportsByCodeValues, getAllAirports]);
+  }, [getCandidateCountries, filterAirportsByCountryValues, getAllAirports]);
 
   const filterAirportsByLatLonBounds = useCallback(async (params: LatLonBoundsAirportSearchParams, candidateAirports: Airport[] | null = null) => {
     // If candidateAirports is provided, filter within that set; otherwise, fetch from data source

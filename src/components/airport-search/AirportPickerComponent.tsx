@@ -13,7 +13,7 @@ import SelectedAirportsComponent from './SelectedAirportsComponent'
 import type { Airport } from '../../models/airport.model'
 
 type Props = {
-  // Codes of the airports picked, shown as chips and highlighted in the popups
+  // IATA codes of the airports picked, shown as chips and highlighted in the popups
   selectedAirportCodes: string[]
   // An airport was clicked on the map or in the From Point list. The host
   // decides what that means (usually: add it, or take it out if already picked)

@@ -35,7 +35,7 @@ export default function AirportsMapComponent({
   initialZoom?: number | null
   // Raised each time the user finishes panning or zooming
   onViewChanged?: (view: MapViewPayload) => void
-  // Codes of the airports to show as selected; leave out for none. Keep the
+  // IATA codes of the airports to show as selected; leave out for none. Keep the
   // array stable (state or memo): a new array each render redraws the markers
   selectedAirportCodes?: string[]
   // Whether clicking an airport opens a bubble with its name and code. Turn
@@ -68,7 +68,7 @@ export default function AirportsMapComponent({
   // repeated fetches to the accessor and keeps the selected-airport lookup
   // fast.
   const airportCacheRef = useRef<Map<string, Airport | null>>(new Map())
-  const { getByCode: getAirportByCode } = useAirports()
+  const { getByIata: getAirportByIata } = useAirports()
 
   // The starting view, captured on the first render only. Kept in state so the
   // values passed to the map host stay the same object on every render (the
@@ -145,7 +145,7 @@ export default function AirportsMapComponent({
   // Convert domain airports -> marker data for the Leaflet host
   const markers = useMemo(() => {
     return airportsInView.map(a => ({
-      id: a.code,
+      id: a.iata,
       lat: a.lat_decimal,
       lon: a.lon_decimal,
       title: a.name,
@@ -178,7 +178,7 @@ export default function AirportsMapComponent({
       // Synchronous check against ref to avoid stale-closure pitfalls.
       // If the same airport is clicked again, do not ignore it — still
       // notify listeners. We keep the cache lookup to avoid extra work.
-      if (lastSelectedAirportRef.current && lastSelectedAirportRef.current.code === p.id) {
+      if (lastSelectedAirportRef.current && lastSelectedAirportRef.current.iata === p.id) {
         console.log('AirportsMapComponent: marker select (same as last) - will still notify listeners', p.id)
         // continue — we do not return here so onSelectedAirport is raised
       }
@@ -188,9 +188,9 @@ export default function AirportsMapComponent({
       if (found === undefined) {
         // Not cached — fetch from accessor (may hit the JSON backend once)
         try {
-          found = await getAirportByCode(p.id)
+          found = await getAirportByIata(p.id)
         } catch (fetchErr) {
-          console.warn('AirportsMapComponent: getAirportByCode failed for', p.id, fetchErr)
+          console.warn('AirportsMapComponent: getAirportByIata failed for', p.id, fetchErr)
           found = null
         }
         airportCacheRef.current.set(p.id, found)
@@ -213,7 +213,7 @@ export default function AirportsMapComponent({
     } catch (e) {
       console.error('AirportsMapComponent: error handling marker select', e)
     }
-  }, [getAirportByCode, onSelectedAirport])
+  }, [getAirportByIata, onSelectedAirport])
 
   return (
     <div className="airports-map-component">

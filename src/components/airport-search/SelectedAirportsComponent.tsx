@@ -5,7 +5,7 @@ import Button from '@mui/material/Button'
 import { useAirports } from '../../hooks/data/useAirports'
 
 type Props = {
-  // Codes of the airports picked, shown as chips in this order
+  // IATA codes of the airports picked, shown as chips in this order
   airportCodes: string[]
   // A chip's delete icon was clicked (or Backspace/Delete on a focused chip)
   onRemove: (code: string) => void
@@ -20,7 +20,7 @@ type Props = {
 export default function SelectedAirportsComponent({ airportCodes, onRemove, onClear, clearLabel = 'Clear airports' }: Props) {
   const { getByCodeValues } = useAirports()
 
-  // The codes are ICAO codes; chips show the more familiar IATA code
+  // Old links can have ICAO codes instead; the chips show the IATA code for those too
   const [iataForCode, setIataForCode] = useState<Map<string, string>>(new Map())
 
   useEffect(() => {
@@ -41,7 +41,6 @@ export default function SelectedAirportsComponent({ airportCodes, onRemove, onCl
         : airportCodes.map((code) => (
             <Chip
               key={code}
-              // The ICAO code until the lookup has finished
               label={iataForCode.get(code) ?? code}
               size="small"
               color="primary"

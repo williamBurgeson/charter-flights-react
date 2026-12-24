@@ -2,6 +2,7 @@ import './AirportSlotComponent.css'
 import AirportsByTerritoryFilterComponent, { type TerritoryFilter } from '../airport-search/AirportsByTerritoryFilterComponent'
 import AirportPickerComponent from '../airport-search/AirportPickerComponent'
 import type { Airport } from '../../models/airport.model'
+import { isAirportIn } from '../../utils/airport-codes'
 
 // What a slot (From, To or Either) is set to. All three add together (a
 // union): airports in these continents, in these countries, or picked by hand.
@@ -9,7 +10,7 @@ import type { Airport } from '../../models/airport.model'
 export type AirportSlot = {
   continentCodes: string[]
   countryCodes: string[]
-  // Codes (ICAO) of airports picked on the map or from a point
+  // Codes (IATA) of airports picked on the map or from a point
   airportCodes: string[]
 }
 
@@ -38,10 +39,9 @@ export default function AirportSlotComponent({ value, onChange }: Props) {
 
   // Clicking an airport adds it, or takes it out if already picked
   const handleAirportClick = (airport: Airport) => {
-    const code = airport.code
-    const airportCodes = value.airportCodes.includes(code)
-      ? value.airportCodes.filter((c) => c !== code)
-      : [...value.airportCodes, code]
+    const airportCodes = isAirportIn(value.airportCodes, airport)
+      ? value.airportCodes.filter((c) => c !== airport.iata && c !== airport.code)
+      : [...value.airportCodes, airport.iata]
     onChange({ ...value, airportCodes })
   }
 
