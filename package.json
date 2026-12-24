@@ -10,6 +10,7 @@
     "build:airports": "node scripts/build-airports.js",
     "build:timezones": "node scripts/build-timezones.js",
     "lint": "eslint .",
+    "test": "vitest run",
     "preview": "vite preview",
     "predeploy": "npm run build",
     "deploy": "gh-pages -d dist"
