@@ -53,6 +53,18 @@ describe('flightViews', () => {
     centers.slice(1).forEach((center, i) => expect(degrees(centers[i], center)).toBeLessThan(2.5))
   })
 
+  it.each([
+    ['London', 'Tokyo', LONDON, TOKYO],
+    ['Auckland', 'Los Angeles', AUCKLAND, LOS_ANGELES],
+    ['New York', 'Singapore', NEW_YORK, SINGAPORE],
+  ])('starts and ends as far off to either side, and turns less than the plane flies, from %s to %s', (_from, _to, from, to) => {
+    const { start, end } = flightViews(greatCirclePath(from, to))
+
+    expect(degrees(start.center, from)).toBeCloseTo(40)
+    expect(degrees(end.center, to)).toBeCloseTo(40)
+    expect(degrees(start.center, end.center)).toBeLessThan(degrees(from, to) * 0.75)
+  })
+
   it('manages a route that goes nowhere', () => {
     expect(flightViews([LONDON, LONDON]).start.center).toEqual(LONDON)
   })

@@ -5,7 +5,7 @@ import { distancesAlong } from './route-progress'
 
 // All in degrees around the globe (1 degree is about 111 km)
 const longestWholeRoute = 60 // longer routes don't fit in view at once
-const offCentre = 30 // how far from the centre a long route's start and end are
+const offCentre = 40 // how far from the centre a long route's start and end are
 const usualHighestLatitude = 35 // of the centre, so the globe looks the usual way up
 const furthestFromCentre = 55 // beyond this, places are too near the globe's edge
 const wholeGlobe = 90
@@ -30,6 +30,22 @@ export function viewDuring({ start, end }: FlightViews, fraction: number): Globe
   }
 }
 
+// The centre that puts an airport just so far off to one side. It is at the latitude
+// given, or as near as the limit allows, and to the east (1) or west (-1) of the airport
+function centreNear(airport: GeoPoint, latitude: number, side: number, offset: number, highestLatitude: number): GeoPoint {
+  const toRadians = Math.PI / 180
+  const limited = Math.max(-highestLatitude, Math.min(highestLatitude, latitude))
+  // No further north or south than the offset, or it couldn't be that near
+  const lat_decimal = Math.max(airport.lat_decimal - offset, Math.min(airport.lat_decimal + offset, limited))
+  const centreLat = lat_decimal * toRadians
+  const airportLat = airport.lat_decimal * toRadians
+  // How far round in longitude makes up the rest of the offset
+  const cosine = (Math.cos(offset * toRadians) - Math.sin(centreLat) * Math.sin(airportLat)) /
+    (Math.cos(centreLat) * Math.cos(airportLat))
+  const aside = Math.acos(Math.max(-1, Math.min(1, cosine))) / toRadians
+  return { lat_decimal, lon_decimal: airport.lon_decimal + side * aside }
+}
+
 // The best views of a route. Any list of points will do, as long as they are close
 // together: it doesn't have to be a great circle
 export function flightViews(route: GeoPoint[]): FlightViews {
@@ -47,17 +63,19 @@ export function flightViews(route: GeoPoint[]): FlightViews {
 
   // Long: the plane starts off to one side with the way ahead in view, crosses the
   // globe, and ends as far to the other side. The globe turns by the rest
-  const viewNear = (point: GeoPoint, highestLatitude: number): GlobeView => ({
-    center: {
-      lat_decimal: Math.max(-highestLatitude, Math.min(highestLatitude, point.lat_decimal)),
-      lon_decimal: point.lon_decimal,
-    },
-    radius: wholeGlobe,
-  })
-  const viewsWithin = (highestLatitude: number): FlightViews => ({
-    start: viewNear(pointAt(offCentre), highestLatitude),
-    end: viewNear(pointAt(length - offCentre), highestLatitude),
-  })
+  const from = route[0]
+  const to = route[route.length - 1]
+  const offset = Math.min(offCentre, length / 2)
+  const eastwards = Math.sign(to.lon_decimal - from.lon_decimal)
+  const viewsWithin = (highestLatitude: number): FlightViews => {
+    const start = centreNear(from, pointAt(offset).lat_decimal, eastwards, offset, highestLatitude)
+    const end = centreNear(to, pointAt(length - offset).lat_decimal, -eastwards, offset, highestLatitude)
+    // Never turn backwards: stay in the middle instead
+    if ((end.lon_decimal - start.lon_decimal) * eastwards < 0) {
+      start.lon_decimal = end.lon_decimal = (start.lon_decimal + end.lon_decimal) / 2
+    }
+    return { start: { center: start, radius: wholeGlobe }, end: { center: end, radius: wholeGlobe } }
+  }
   const losesPlane = (views: FlightViews) => route.some((point, i) =>
     degreesBetween(viewDuring(views, distances[i] / length).center, point) > furthestFromCentre)
 
