@@ -8,12 +8,37 @@ import type { GeoPoint } from '../models/geo-types'
 
 setWorkerUrl(workerUrl)
 
-// Zoom 1 fits the whole globe in the container's height. A narrower container
-// (phones) needs less: each zoom level doubles the size
-const wholeGlobeZoom = 1
-const wholeGlobeWidth = 420
-function fitWholeGlobe(containerWidth: number): number {
-  return wholeGlobeZoom + Math.min(0, Math.log2(containerWidth / wholeGlobeWidth))
+// Where to look. radius: how much to fit in around the center, in degrees around
+// the globe, up to 90 for the whole globe
+export type GlobeView = { center: GeoPoint; radius: number }
+
+const wholeGlobeShare = 0.9 // of the container's width or height, whichever is smaller
+const glideMilliseconds = 2500
+
+// MapLibre's zoom for a view. Its camera is 1.5 container heights from the globe's
+// surface, and the same zoom draws a larger globe the further north or south the center
+function zoomFor({ center, radius }: GlobeView, container: HTMLElement): number {
+  const toRadians = Math.PI / 180
+  const camera = container.clientHeight * 1.5
+  const edge = (Math.min(container.clientWidth, container.clientHeight) * wholeGlobeShare) / 2
+  // The globe's own radius in pixels, for all of it to fit...
+  const wholeGlobe = (edge * edge + edge * Math.hypot(edge, camera)) / camera
+  // ...and for just the view's radius to fit. No smaller than the whole globe
+  const angle = Math.max(radius, 0.1) * toRadians
+  const viewOnly = (edge * camera) / (camera * Math.sin(angle) - edge * (1 - Math.cos(angle)))
+  const globeRadius = Math.max(wholeGlobe, viewOnly)
+  return Math.log2((globeRadius * 2 * Math.PI * Math.cos(center.lat_decimal * toRadians)) / 512)
+}
+
+// Turn and zoom smoothly to a view. The user can take over at any time by dragging,
+// and MapLibre goes straight there if their device is set to reduce motion
+function glideTo(map: Map, view: GlobeView) {
+  map.easeTo({
+    center: [view.center.lon_decimal, view.center.lat_decimal],
+    zoom: zoomFor(view, map.getContainer()),
+    duration: glideMilliseconds,
+    easing: (t) => (1 - Math.cos(Math.PI * t)) / 2, // slow at both ends
+  })
 }
 
 // points: close enough together to look smooth, as they are joined by straight lines
@@ -65,11 +90,14 @@ const noMarkers: GlobeMarker[] = []
 // The only component that uses MapLibre, to keep it out of the rest of the app
 export default function MapLibreGlobeHostComponent({
   initialCenter,
+  view,
   lines = noLines,
   markers = noMarkers,
 }: {
   // Where the globe opens. Later changes are ignored, so the map is only created once
   initialCenter: GeoPoint
+  // Glides there once the globe has loaded, and again whenever this changes
+  view?: GlobeView
   // Keep these arrays stable (state or memo), as a new one is drawn again
   lines?: GlobeLine[]
   markers?: GlobeMarker[]
@@ -77,9 +105,18 @@ export default function MapLibreGlobeHostComponent({
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<Map | null>(null)
   const initialCenterRef = useRef(initialCenter)
+  const viewRef = useRef(view)
+  const hasLoadedRef = useRef(false)
   const linesRef = useRef(lines)
   const markersRef = useRef(markers)
   const [isUnsupported, setIsUnsupported] = useState(false)
+
+  useEffect(() => {
+    viewRef.current = view
+    if (mapRef.current !== null && hasLoadedRef.current && view) {
+      glideTo(mapRef.current, view)
+    }
+  }, [view])
 
   useEffect(() => {
     linesRef.current = lines
@@ -99,14 +136,14 @@ export default function MapLibreGlobeHostComponent({
     if (containerRef.current === null) {
       return
     }
-    const { lat_decimal, lon_decimal } = initialCenterRef.current
+    const center = initialCenterRef.current
     let map: Map
     try {
       map = new Map({
         container: containerRef.current,
         style: globeStyle,
-        center: [lon_decimal, lat_decimal],
-        zoom: fitWholeGlobe(containerRef.current.clientWidth),
+        center: [center.lon_decimal, center.lat_decimal],
+        zoom: zoomFor({ center, radius: 90 }, containerRef.current),
       })
     } catch (e) {
       // MapLibre throws if the browser has no WebGL
@@ -119,9 +156,16 @@ export default function MapLibreGlobeHostComponent({
       drawLines(map, linesRef.current)
       drawMarkers(map, markersRef.current)
     })
+    map.once('load', () => {
+      hasLoadedRef.current = true
+      if (viewRef.current) {
+        glideTo(map, viewRef.current)
+      }
+    })
     mapRef.current = map
     return () => {
       mapRef.current = null
+      hasLoadedRef.current = false
       map.remove()
     }
   }, [])
