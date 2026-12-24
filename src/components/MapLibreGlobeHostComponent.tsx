@@ -1,10 +1,9 @@
-import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Map, NavigationControl, setWorkerUrl, type GeoJSONSource } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import './MapLibreGlobeHostComponent.css'
 import { globeStyle } from './globe-style'
-import { createPlaneImage, planePixelRatio } from './plane-image'
 import type { GeoPoint } from '../models/geo-types'
 
 setWorkerUrl(workerUrl)
@@ -26,64 +25,56 @@ function drawRoute(map: Map, route: GeoPoint[]) {
   })
 }
 
-// heading: degrees clockwise from north
-export type Plane = { position: GeoPoint; heading: number }
+// name: markers with the same image share it by name
+// pixelRatio: 2 if data is twice the size it should be on screen, to stay sharp
+export type MarkerImage = { name: string; data: ImageData; pixelRatio: number }
 
-// What the globe can be told to do directly, rather than through props: a moving
-// plane would otherwise re-render the component for every frame
-export type GlobeHandle = {
-  // Put the plane somewhere, or take it away with null
-  setPlane: (plane: Plane | null) => void
-}
+// An image lying flat on the globe. rotation: degrees clockwise from north
+export type GlobeMarker = { image: MarkerImage; position: GeoPoint; rotation?: number }
 
-function drawPlane(map: Map, plane: Plane | null) {
-  map.getSource<GeoJSONSource>('plane')?.setData({
+function drawMarkers(map: Map, markers: GlobeMarker[]) {
+  const source = map.getSource<GeoJSONSource>('markers')
+  if (source === undefined) {
+    return // the style is still loading: see style.load below
+  }
+  markers.forEach(({ image }) => {
+    if (!map.hasImage(image.name)) {
+      map.addImage(image.name, image.data, { pixelRatio: image.pixelRatio })
+    }
+  })
+  source.setData({
     type: 'FeatureCollection',
-    features: plane === null ? [] : [{
+    features: markers.map(({ image, position, rotation = 0 }) => ({
       type: 'Feature',
-      properties: { heading: plane.heading },
-      geometry: { type: 'Point', coordinates: [plane.position.lon_decimal, plane.position.lat_decimal] },
-    }],
+      properties: { image: image.name, rotation },
+      geometry: { type: 'Point', coordinates: [position.lon_decimal, position.lat_decimal] },
+    })),
   })
 }
 
-function addPlaneImage(map: Map) {
-  const image = createPlaneImage()
-  if (image !== null) {
-    map.addImage('plane', image, { pixelRatio: planePixelRatio })
-  }
-}
-
 const noRoute: GeoPoint[] = []
+const noMarkers: GlobeMarker[] = []
 
 // The only component that uses MapLibre, to keep it out of the rest of the app
 export default function MapLibreGlobeHostComponent({
   initialCenter,
   route = noRoute,
-  ref,
+  markers = noMarkers,
 }: {
   // Where the globe opens. Later changes are ignored, so the map is only created once
   initialCenter: GeoPoint
   // The line to draw, as points close enough together to look smooth. Any list
   // of points will do: it doesn't have to be a great circle
   route?: GeoPoint[]
-  ref?: Ref<GlobeHandle>
+  // Keep the array stable (state or memo), as a new one is drawn again
+  markers?: GlobeMarker[]
 }) {
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<Map | null>(null)
   const initialCenterRef = useRef(initialCenter)
   const routeRef = useRef(route)
-  const planeRef = useRef<Plane | null>(null)
+  const markersRef = useRef(markers)
   const [isUnsupported, setIsUnsupported] = useState(false)
-
-  useImperativeHandle(ref, () => ({
-    setPlane: (plane) => {
-      planeRef.current = plane
-      if (mapRef.current !== null) {
-        drawPlane(mapRef.current, plane)
-      }
-    },
-  }), [])
 
   useEffect(() => {
     routeRef.current = route
@@ -91,6 +82,13 @@ export default function MapLibreGlobeHostComponent({
       drawRoute(mapRef.current, route)
     }
   }, [route])
+
+  useEffect(() => {
+    markersRef.current = markers
+    if (mapRef.current !== null) {
+      drawMarkers(mapRef.current, markers)
+    }
+  }, [markers])
 
   useEffect(() => {
     if (containerRef.current === null) {
@@ -113,9 +111,8 @@ export default function MapLibreGlobeHostComponent({
     }
     map.addControl(new NavigationControl())
     map.on('style.load', () => {
-      addPlaneImage(map)
       drawRoute(map, routeRef.current)
-      drawPlane(map, planeRef.current)
+      drawMarkers(map, markersRef.current)
     })
     mapRef.current = map
     return () => {

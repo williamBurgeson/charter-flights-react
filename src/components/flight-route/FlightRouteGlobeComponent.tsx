@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef } from 'react'
-import MapLibreGlobeHostComponent, { type GlobeHandle } from '../MapLibreGlobeHostComponent'
+import { useMemo } from 'react'
+import MapLibreGlobeHostComponent from '../MapLibreGlobeHostComponent'
+import { createPlaneImage } from './plane-image'
 import type { GeoPoint } from '../../models/geo-types'
 import { greatCirclePath, headingAlongGreatCircle } from '../../utils/great-circle'
 
@@ -8,13 +9,14 @@ const defaultCenter: GeoPoint = { lat_decimal: 50, lon_decimal: 0 }
 
 // The route between two places on the globe, or just the globe without them
 export default function FlightRouteGlobeComponent({ from, to }: { from?: GeoPoint; to?: GeoPoint }) {
-  const globeRef = useRef<GlobeHandle>(null)
+  const planeImage = useMemo(() => createPlaneImage(), [])
   const route = useMemo(() => (from && to ? greatCirclePath(from, to) : undefined), [from, to])
 
   // Waiting at the departure airport, facing along the route
-  useEffect(() => {
-    globeRef.current?.setPlane(from && to ? { position: from, heading: headingAlongGreatCircle(from, to, 0) } : null)
-  }, [from, to])
+  const markers = useMemo(
+    () => (from && to && planeImage ? [{ image: planeImage, position: from, rotation: headingAlongGreatCircle(from, to, 0) }] : undefined),
+    [from, to, planeImage],
+  )
 
-  return <MapLibreGlobeHostComponent ref={globeRef} initialCenter={defaultCenter} route={route} />
+  return <MapLibreGlobeHostComponent initialCenter={defaultCenter} route={route} markers={markers} />
 }

@@ -98,14 +98,14 @@ const routeLayers: LayerSpecification[] = [
   },
 ]
 
-const planeLayer: LayerSpecification = {
-  id: 'plane',
+const markerLayer: LayerSpecification = {
+  id: 'markers',
   type: 'symbol',
-  source: 'plane',
+  source: 'markers',
   layout: {
-    'icon-image': 'plane',
-    'icon-rotate': ['get', 'heading'],
-    // Lies flat on the globe, so the heading is from true north
+    'icon-image': ['get', 'image'],
+    'icon-rotate': ['get', 'rotation'],
+    // Lies flat on the globe, so the rotation is from true north
     'icon-rotation-alignment': 'map',
     'icon-pitch-alignment': 'map',
     // Always shown, even over a city name
@@ -124,9 +124,9 @@ export const globeStyle: StyleSpecification = {
   sources: {
     world: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' },
     picture: surface.picture,
-    // Empty until the globe is given a route and a plane
+    // Empty until the globe is given a route and markers
     route: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
-    plane: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+    markers: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
   },
   layers: [
     ...surface.layers,
@@ -155,6 +155,6 @@ export const globeStyle: StyleSpecification = {
       },
       paint: { 'text-color': '#1f2d1c', 'text-halo-color': '#ffffff', 'text-halo-width': 1.2 },
     },
-    planeLayer,
+    markerLayer,
   ],
 }
