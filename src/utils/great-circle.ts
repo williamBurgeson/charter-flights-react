@@ -26,3 +26,34 @@ export function toGeoPoint({ x, y, z }: SpherePoint): GeoPoint {
     lon_decimal: toDegrees(Math.atan2(y, x)),
   }
 }
+
+// The angle between two places, seen from the centre of the Earth, in radians
+export function angleBetween(from: GeoPoint, to: GeoPoint): number {
+  const a = toSpherePoint(from)
+  const b = toSpherePoint(to)
+  const dot = a.x * b.x + a.y * b.y + a.z * b.z
+  const cross = Math.hypot(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x)
+  return Math.atan2(cross, dot)
+}
+
+// The place part of the way along the great circle: 0 is the start, 1 the end.
+// Going through the Earth in a straight line would follow the same path, but
+// not at a steady speed. The sines correct that, so equal steps in fraction are
+// equal distances over the ground
+export function pointAlongGreatCircle(from: GeoPoint, to: GeoPoint, fraction: number): GeoPoint {
+  const a = toSpherePoint(from)
+  const b = toSpherePoint(to)
+  const angle = angleBetween(from, to)
+  const fromShare = Math.sin((1 - fraction) * angle) / Math.sin(angle)
+  const toShare = Math.sin(fraction * angle) / Math.sin(angle)
+  return toGeoPoint({
+    x: fromShare * a.x + toShare * b.x,
+    y: fromShare * a.y + toShare * b.y,
+    z: fromShare * a.z + toShare * b.z,
+  })
+}
+
+// Evenly spaced points from start to end (both included), enough to draw as a smooth line
+export function greatCirclePath(from: GeoPoint, to: GeoPoint, pointCount = 200): GeoPoint[] {
+  return Array.from({ length: pointCount }, (_, i) => pointAlongGreatCircle(from, to, i / (pointCount - 1)))
+}
