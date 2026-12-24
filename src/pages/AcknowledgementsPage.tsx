@@ -62,6 +62,10 @@ export default function AcknowledgementsPage() {
             </ul>
           </section>
         ))}
+        {/* Made by the build (see vite.config.ts), so not there in dev */}
+        <p>
+          <a href={`${import.meta.env.BASE_URL}third-party-licences.txt`} target="_blank" rel="noreferrer">Full licence texts</a>
+        </p>
       </div>
     </div>
   )
