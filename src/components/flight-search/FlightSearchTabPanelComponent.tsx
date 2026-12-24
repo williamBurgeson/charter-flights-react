@@ -92,7 +92,7 @@ export default function FlightSearchTabPanelComponent() {
             Flight booked: {bookedFlight.flight.originAirportIata} to {bookedFlight.flight.destinationAirportIata},
             departing {bookedFlight.departsLocal} ({bookedFlight.departurePlace} time).{' '}
             <Link component={RouterLink} to={flightRouteUrl(bookedFlight.flight)} state={routeVisit} color="inherit">
-              View route
+              Flight animation
             </Link>
           </Alert>
         </Snackbar>

@@ -66,10 +66,10 @@ export default function FlightItemDisplayComponent({ flight }: Props) {
       <div className="date">
         <div className="date-departure">{formatDateShort(flight.departureTime)}</div>
         <div className="date-arrival">ETA {formatDateNoYear(flight.arrivalTime)}</div>
-        <Button className="view-route" size="small" startIcon={<PublicIcon />}
+        <Button className="flight-animation-link" size="small" startIcon={<PublicIcon />}
           component={RouterLink} to={flightRouteUrl(flight)} state={routeVisit}
-          aria-label={`View route from ${flight.originAirportIata} to ${flight.destinationAirportIata}`}>
-          View route
+          aria-label={`Flight animation from ${flight.originAirportIata} to ${flight.destinationAirportIata}`}>
+          Flight animation
         </Button>
       </div>
       <div className="airport dest">
