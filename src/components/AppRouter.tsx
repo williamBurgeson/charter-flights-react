@@ -6,6 +6,7 @@ import NotFoundPage from '../pages/NotFoundPage'
 import AirportSearchPage from '../pages/AirportSearchPage'
 import FlightSearchPage from '../pages/FlightSearchPage'
 import BookFlightPage from '../pages/BookFlightPage'
+import FlightRoutePage from '../pages/FlightRoutePage'
 import type { SuspenseResource } from '../utils/suspense-resource'
 import { getOrCreateInitialPageVisitId, type PageVisitState } from '../utils/page-visit'
 import { EmptyPage } from '../pages/EmptyPage'
@@ -31,6 +32,7 @@ export default function AppRouter({ suspenseResource }: { suspenseResource: Susp
       <Route path={`/airports`} element={<AirportSearchPage />} />
       <Route path={`/flight-search`} element={<FlightSearchPage />} />
       <Route path={`/book-flight`} element={<BookFlightPage />} />
+      <Route path={`/flight-route`} element={<FlightRoutePage />} />
       <Route path={`/empty`} element={<EmptyPage />} />
       <Route path="/*`}" element={<NotFoundPage />} />
       <Route path="*" element={<NotFoundPage />} />
