@@ -1,9 +1,10 @@
-import type { CustomLayerInterface, CustomRenderMethodInput, Map } from 'maplibre-gl'
+import type { Map } from 'maplibre-gl'
 import {
-  AmbientLight, Box3, Camera, DirectionalLight, EqualStencilFunc, Group, IncrementStencilOp, Matrix4, Mesh,
-  MeshBasicMaterial, Scene, Vector3, WebGLRenderer, type Object3D,
+  AmbientLight, Box3, DirectionalLight, EqualStencilFunc, Group, IncrementStencilOp, Mesh, MeshBasicMaterial,
+  Scene, Vector3, type Camera, type Object3D, type Vector4, type WebGLRenderer,
 } from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { ThreeLayer, toScenePoint } from './globe-three-layer'
 import type { GeoPoint } from '../models/geo-types'
 
 // A 3D model just above the globe, with its shadow. url: of a glTF file (.glb), whose
@@ -42,33 +43,17 @@ function toTemplate(loaded: Object3D): Template {
   return { solid, shadow }
 }
 
-// The map layer that draws the models, with three.js. It shares MapLibre's canvas
-export class ModelLayer implements CustomLayerInterface {
+// The map layer that draws the models
+export class ModelLayer extends ThreeLayer {
   readonly id = 'models'
-  readonly type = 'custom'
   private models: GlobeModel[] = []
-  private map: Map | null = null
-  private renderer: WebGLRenderer | null = null
   private readonly templates = new globalThis.Map<string, Template | null>() // null while loading
-  private readonly camera = new Camera()
   private readonly light = new DirectionalLight('white', 2.2)
 
   setModels(models: GlobeModel[]) {
     this.models = models
     models.forEach(({ url }) => this.load(url))
     this.map?.triggerRepaint()
-  }
-
-  onAdd(map: Map, gl: WebGLRenderingContext | WebGL2RenderingContext) {
-    this.map = map
-    this.renderer = new WebGLRenderer({ canvas: map.getCanvas(), context: gl as WebGL2RenderingContext })
-    this.renderer.autoClear = false
-  }
-
-  onRemove() {
-    this.renderer?.dispose()
-    this.renderer = null
-    this.map = null
   }
 
   private load(url: string) {
@@ -85,27 +70,18 @@ export class ModelLayer implements CustomLayerInterface {
     )
   }
 
-  render(_gl: WebGLRenderingContext | WebGL2RenderingContext, { defaultProjectionData }: CustomRenderMethodInput) {
-    const { map, renderer } = this
-    if (map === null || renderer === null) {
-      return
-    }
+  protected draw(map: Map, renderer: WebGLRenderer, camera: Camera, horizon: Vector4) {
     const toRadians = Math.PI / 180
-
-    // Here the globe is a ball of radius 1, with y to the North Pole and z to 0°N 0°E.
-    // The clipping plane divides what the viewer can see of it from what is round the back
-    const [x, y, z, distance] = defaultProjectionData.clippingPlane
-    const horizon = new Vector3(x, y, z)
+    const viewer = new Vector3(horizon.x, horizon.y, horizon.z)
     const globeRadius = (512 * 2 ** map.getZoom()) / (2 * Math.PI) / Math.cos(map.getCenter().lat * toRadians)
 
     const solids = new Scene()
     const shadows = new Scene()
     this.models.forEach(({ url, position, rotation = 0, size }) => {
       const template = this.templates.get(url)
-      const lat = position.lat_decimal * toRadians
       const lon = position.lon_decimal * toRadians
-      const up = new Vector3(Math.cos(lat) * Math.sin(lon), Math.sin(lat), Math.cos(lat) * Math.cos(lon))
-      if (!template || horizon.dot(up) + distance < 0) {
+      const up = new Vector3(...toScenePoint(position))
+      if (!template || viewer.dot(up) + horizon.w < 0) {
         return // not loaded yet, or round the back
       }
       const east = new Vector3(Math.cos(lon), 0, -Math.sin(lon))
@@ -128,21 +104,15 @@ export class ModelLayer implements CustomLayerInterface {
     }
 
     // Lit from the viewer's top left
-    const viewer = horizon.normalize()
+    viewer.normalize()
     const viewUp = new Vector3(0, 1, 0).addScaledVector(viewer, -viewer.y).normalize()
     const viewRight = new Vector3().crossVectors(viewUp, viewer)
     this.light.position.set(0, 0, 0)
       .addScaledVector(viewer, 0.75).addScaledVector(viewRight, -0.35).addScaledVector(viewUp, 0.6)
     solids.add(this.light, new AmbientLight('white', 1.6))
 
-    this.camera.projectionMatrix = new Matrix4().fromArray(defaultProjectionData.mainMatrix)
-    this.camera.projectionMatrixInverse.copy(this.camera.projectionMatrix).invert()
-    const { width, height: canvasHeight } = map.getCanvas()
-    renderer.resetState()
-    renderer.setViewport(0, 0, width, canvasHeight)
     renderer.clear(false, true, true) // depth and stencil, not the globe already drawn
-    renderer.render(shadows, this.camera)
-    renderer.render(solids, this.camera)
-    renderer.resetState()
+    renderer.render(shadows, camera)
+    renderer.render(solids, camera)
   }
 }

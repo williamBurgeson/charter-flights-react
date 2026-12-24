@@ -3,8 +3,9 @@ import { Map, NavigationControl, setWorkerUrl, type GeoJSONSource } from 'maplib
 import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import './MapLibreGlobeHostComponent.css'
+import { LineLayer, type GlobeLine } from './globe-lines'
 import { ModelLayer, type GlobeModel } from './globe-models'
-import { globeStyle } from './globe-style'
+import { globeStyle, namesLayerId } from './globe-style'
 import type { GeoPoint } from '../models/geo-types'
 
 setWorkerUrl(workerUrl)
@@ -55,22 +56,6 @@ function glideTo(map: Map, view: GlobeView) {
     ...cameraFor(map, view),
     duration: glideMilliseconds,
     easing: (t) => (1 - Math.cos(Math.PI * t)) / 2, // slow at both ends
-  })
-}
-
-// points: close enough together to look smooth, as they are joined by straight lines
-// width: in pixels, not counting the glow
-export type GlobeLine = { points: GeoPoint[]; color: string; width: number; glow?: boolean }
-
-function drawLines(map: Map, lines: GlobeLine[]) {
-  // No source yet if the style is still loading: see style.load below
-  map.getSource<GeoJSONSource>('lines')?.setData({
-    type: 'FeatureCollection',
-    features: lines.map(({ points, color, width, glow = false }) => ({
-      type: 'Feature',
-      properties: { color, width, glow },
-      geometry: { type: 'LineString', coordinates: points.map((p) => [p.lon_decimal, p.lat_decimal]) },
-    })),
   })
 }
 
@@ -144,6 +129,7 @@ export default function MapLibreGlobeHostComponent({
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<Map | null>(null)
   const initialCenterRef = useRef(initialCenter)
+  const lineLayerRef = useRef<LineLayer | null>(null)
   const linesRef = useRef(lines)
   const markersRef = useRef(markers)
   const modelLayerRef = useRef<ModelLayer | null>(null)
@@ -194,9 +180,7 @@ export default function MapLibreGlobeHostComponent({
 
   useEffect(() => {
     linesRef.current = lines
-    if (mapRef.current !== null) {
-      drawLines(mapRef.current, lines)
-    }
+    lineLayerRef.current?.setLines(lines)
   }, [lines])
 
   useEffect(() => {
@@ -239,7 +223,10 @@ export default function MapLibreGlobeHostComponent({
     const userMoveEvents = ['pointerdown', 'wheel', 'keydown']
     userMoveEvents.forEach((name) => container.addEventListener(name, handleUserMove, { passive: true }))
     map.on('style.load', () => {
-      drawLines(map, linesRef.current)
+      const lineLayer = new LineLayer()
+      lineLayer.setLines(linesRef.current)
+      map.addLayer(lineLayer, namesLayerId)
+      lineLayerRef.current = lineLayer
       drawMarkers(map, markersRef.current)
       const modelLayer = new ModelLayer()
       modelLayer.setModels(modelsRef.current)
@@ -253,6 +240,7 @@ export default function MapLibreGlobeHostComponent({
     mapRef.current = map
     return () => {
       mapRef.current = null
+      lineLayerRef.current = null
       modelLayerRef.current = null
       hasLoadedRef.current = false
       userMoveEvents.forEach((name) => container.removeEventListener(name, handleUserMove))

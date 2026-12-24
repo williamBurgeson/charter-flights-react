@@ -98,53 +98,6 @@ const surfaces = {
 // TRIAL: switch between surfaces.naturalEarth and surfaces.blueMarble
 const surface: Surface = surfaces.blueMarble
 
-const roundEnds = { 'line-cap': 'round', 'line-join': 'round' } as const
-
-// Lines have their own color, width and glow. A glowing one is a bright tube: a
-// wide soft glow, a tighter bright one, and a nearly white core as wide as asked
-const lineLayers: LayerSpecification[] = [
-  {
-    id: 'lines-glow',
-    type: 'line',
-    source: 'lines',
-    filter: ['get', 'glow'],
-    layout: roundEnds,
-    paint: {
-      'line-color': ['get', 'color'],
-      'line-width': ['*', 8, ['get', 'width']],
-      'line-blur': ['*', 7, ['get', 'width']],
-      'line-opacity': 0.6,
-    },
-  },
-  {
-    id: 'lines-edge',
-    type: 'line',
-    source: 'lines',
-    filter: ['get', 'glow'],
-    layout: roundEnds,
-    paint: {
-      'line-color': ['get', 'color'],
-      'line-width': ['*', 3, ['get', 'width']],
-      'line-blur': ['*', 1.5, ['get', 'width']],
-    },
-  },
-  {
-    id: 'lines-core',
-    type: 'line',
-    source: 'lines',
-    layout: roundEnds,
-    paint: {
-      // How far from the line's color (0) to white (1)
-      'line-color': [
-        'interpolate', ['linear'], ['case', ['get', 'glow'], 0.9, 0],
-        0, ['to-color', ['get', 'color']],
-        1, '#ffffff',
-      ],
-      'line-width': ['get', 'width'],
-    },
-  },
-]
-
 const markerLayer: LayerSpecification = {
   id: 'markers',
   type: 'symbol',
@@ -161,6 +114,9 @@ const markerLayer: LayerSpecification = {
   },
 }
 
+// The layer that anything drawn on the ground goes under, to keep the names readable
+export const namesLayerId = 'cities'
+
 // The globe's look: a picture of the Earth's surface, with borders and names
 // from OpenFreeMap's map data (OpenMapTiles layers) in our own colours.
 // MapLibre shows the map credits
@@ -173,8 +129,7 @@ export const globeStyle: StyleSpecification = {
     world: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' },
     picture: surface.picture,
     northPole,
-    // Empty until the globe is given lines and markers
-    lines: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+    // Empty until the globe is given markers
     markers: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
   },
   layers: [
@@ -187,9 +142,8 @@ export const globeStyle: StyleSpecification = {
       filter: ['all', ['==', ['get', 'admin_level'], 2], ['!=', ['get', 'maritime'], 1]],
       paint: { 'line-color': surface.borderColor, 'line-width': 0.8 },
     },
-    ...lineLayers,
     {
-      id: 'cities',
+      id: namesLayerId,
       type: 'symbol',
       source: 'world',
       'source-layer': 'place',
