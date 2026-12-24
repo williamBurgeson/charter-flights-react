@@ -30,12 +30,27 @@ function zoomFor({ center, radius }: GlobeView, container: HTMLElement): number 
   return Math.log2((globeRadius * 2 * Math.PI * Math.cos(center.lat_decimal * toRadians)) / 512)
 }
 
+function cameraFor(map: Map, view: GlobeView) {
+  return {
+    center: [view.center.lon_decimal, view.center.lat_decimal] as [number, number],
+    zoom: zoomFor(view, map.getContainer()),
+  }
+}
+
+// Whether the globe is at a view already, near enough that a glide wouldn't be seen
+function isAt(map: Map, view: GlobeView): boolean {
+  const { center, zoom } = cameraFor(map, view)
+  const centerOnScreen = map.project(center)
+  const { clientWidth, clientHeight } = map.getContainer()
+  return Math.abs(map.getZoom() - zoom) < 0.01 &&
+    Math.hypot(centerOnScreen.x - clientWidth / 2, centerOnScreen.y - clientHeight / 2) < 2
+}
+
 // Turn and zoom smoothly to a view. The user can take over at any time by dragging,
 // and MapLibre goes straight there if their device is set to reduce motion
 function glideTo(map: Map, view: GlobeView) {
   map.easeTo({
-    center: [view.center.lon_decimal, view.center.lat_decimal],
-    zoom: zoomFor(view, map.getContainer()),
+    ...cameraFor(map, view),
     duration: glideMilliseconds,
     easing: (t) => (1 - Math.cos(Math.PI * t)) / 2, // slow at both ends
   })
@@ -89,6 +104,10 @@ export type GlobeHandle = {
   // Draw these in place of the markers in the props, until those change. For
   // animation: new props would re-render the component for every frame
   drawMarkers: (markers: GlobeMarker[]) => void
+  // Go straight to a view, e.g. for each frame of an animation
+  jumpTo: (view: GlobeView) => void
+  // Glide to a view, or not if already there. Done on arrival, or if the user takes over
+  glideTo: (view: GlobeView) => Promise<void>
 }
 
 const noLines: GlobeLine[] = []
@@ -100,6 +119,7 @@ export default function MapLibreGlobeHostComponent({
   view,
   lines = noLines,
   markers = noMarkers,
+  onUserMove,
   ref,
 }: {
   // Where the globe opens. Later changes are ignored, so the map is only created once
@@ -109,6 +129,8 @@ export default function MapLibreGlobeHostComponent({
   // Keep these arrays stable (state or memo), as a new one is drawn again
   lines?: GlobeLine[]
   markers?: GlobeMarker[]
+  // The user has taken hold of the globe, to turn or zoom it
+  onUserMove?: () => void
   ref?: Ref<GlobeHandle>
 }) {
   const containerRef = useRef<HTMLDivElement>(null)
@@ -118,6 +140,7 @@ export default function MapLibreGlobeHostComponent({
   const hasLoadedRef = useRef(false)
   const linesRef = useRef(lines)
   const markersRef = useRef(markers)
+  const onUserMoveRef = useRef(onUserMove)
   const [isUnsupported, setIsUnsupported] = useState(false)
 
   useImperativeHandle(ref, () => ({
@@ -127,7 +150,26 @@ export default function MapLibreGlobeHostComponent({
         drawMarkers(mapRef.current, newMarkers)
       }
     },
+    jumpTo: (newView) => {
+      if (mapRef.current !== null) {
+        mapRef.current.jumpTo(cameraFor(mapRef.current, newView))
+      }
+    },
+    glideTo: async (newView) => {
+      const map = mapRef.current
+      if (map === null || isAt(map, newView)) {
+        return
+      }
+      glideTo(map, newView)
+      if (map.isMoving()) {
+        await map.once('moveend')
+      }
+    },
   }), [])
+
+  useEffect(() => {
+    onUserMoveRef.current = onUserMove
+  }, [onUserMove])
 
   useEffect(() => {
     viewRef.current = view
@@ -170,6 +212,12 @@ export default function MapLibreGlobeHostComponent({
       return
     }
     map.addControl(new NavigationControl())
+    // The container's own events: MapLibre's drag events can be missed while the
+    // globe is being moved every frame
+    const container = map.getContainer()
+    const handleUserMove = () => onUserMoveRef.current?.()
+    const userMoveEvents = ['pointerdown', 'wheel', 'keydown']
+    userMoveEvents.forEach((name) => container.addEventListener(name, handleUserMove, { passive: true }))
     map.on('style.load', () => {
       drawLines(map, linesRef.current)
       drawMarkers(map, markersRef.current)
@@ -184,6 +232,7 @@ export default function MapLibreGlobeHostComponent({
     return () => {
       mapRef.current = null
       hasLoadedRef.current = false
+      userMoveEvents.forEach((name) => container.removeEventListener(name, handleUserMove))
       map.remove()
     }
   }, [])

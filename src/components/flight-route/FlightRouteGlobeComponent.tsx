@@ -2,7 +2,7 @@ import { useCallback, useMemo, useRef } from 'react'
 import Button from '@mui/material/Button'
 import './FlightRouteGlobeComponent.css'
 import MapLibreGlobeHostComponent, { type GlobeHandle, type GlobeMarker } from '../MapLibreGlobeHostComponent'
-import { flightView } from './flight-view'
+import { flightViews, viewDuring } from './flight-view'
 import { createPlaneImage } from './plane-image'
 import { placeAlong } from './route-progress'
 import { useFlightAnimation, type FlightStatus } from './useFlightAnimation'
@@ -27,7 +27,7 @@ export default function FlightRouteGlobeComponent({ from, to }: { from?: GeoPoin
   const planeImage = useMemo(() => createPlaneImage(), [])
   const route = useMemo(() => (from && to ? greatCirclePath(from, to) : undefined), [from, to])
   const lines = useMemo(() => (route ? [{ points: route, ...routeLook }] : undefined), [route])
-  const view = useMemo(() => (route ? flightView(route) : undefined), [route])
+  const views = useMemo(() => (route ? flightViews(route) : undefined), [route])
 
   const planeAt = useCallback((fraction: number): GlobeMarker[] => {
     if (!route || !planeImage) {
@@ -40,11 +40,31 @@ export default function FlightRouteGlobeComponent({ from, to }: { from?: GeoPoin
   // Waiting at the departure airport until the flight starts
   const markers = useMemo(() => planeAt(0), [planeAt])
 
-  const { status, start } = useFlightAnimation(route, (fraction) => globeRef.current?.drawMarkers(planeAt(fraction)))
+  // The globe turns with the plane, until the user takes hold of it
+  const isFollowingRef = useRef(true)
+  const stopFollowing = useCallback(() => {
+    isFollowingRef.current = false
+  }, [])
+
+  const { status, start } = useFlightAnimation(route, {
+    beforeTakeOff: async () => {
+      isFollowingRef.current = true
+      if (views) {
+        await globeRef.current?.glideTo(views.start)
+      }
+    },
+    onMove: (fraction) => {
+      globeRef.current?.drawMarkers(planeAt(fraction))
+      if (views && fraction > 0 && isFollowingRef.current) {
+        globeRef.current?.jumpTo(viewDuring(views, fraction))
+      }
+    },
+  })
 
   return (
     <>
-      <MapLibreGlobeHostComponent ref={globeRef} initialCenter={defaultCenter} view={view} lines={lines} markers={markers} />
+      <MapLibreGlobeHostComponent ref={globeRef} initialCenter={defaultCenter} view={views?.start} lines={lines} markers={markers}
+        onUserMove={stopFollowing} />
       {route &&
         <div className="flight-route-actions">
           <Button variant="contained" size="small" disabled={status === 'flying'} onClick={start}>{buttonLabels[status]}</Button>
