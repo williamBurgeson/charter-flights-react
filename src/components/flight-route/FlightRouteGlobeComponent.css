@@ -1,3 +1,8 @@
+/* For what is placed over the globe */
+.flight-route-globe {
+  position: relative;
+}
+
 /* The flight's button, under the globe */
 .flight-route-actions {
   display: flex;
