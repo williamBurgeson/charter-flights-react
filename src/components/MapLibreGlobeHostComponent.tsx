@@ -5,6 +5,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import './MapLibreGlobeHostComponent.css'
 import { LineLayer, type GlobeLine } from './globe-lines'
 import { ModelLayer, type GlobeModel } from './globe-models'
+import { NightLayer } from './globe-night'
 import { globeStyle, namesLayerId } from './globe-style'
 import type { GeoPoint } from '../models/geo-types'
 
@@ -110,6 +111,7 @@ export default function MapLibreGlobeHostComponent({
   lines = noLines,
   markers = noMarkers,
   models = noModels,
+  sun,
   onUserMove,
   onClick,
   ref,
@@ -120,6 +122,8 @@ export default function MapLibreGlobeHostComponent({
   lines?: GlobeLine[]
   markers?: GlobeMarker[]
   models?: GlobeModel[]
+  // Where the sun is overhead, to darken the night side. Without it, it is day everywhere
+  sun?: GeoPoint
   // The user has taken hold of the globe, to turn or zoom it
   onUserMove?: () => void
   // A click or tap, not the end of a drag
@@ -129,6 +133,8 @@ export default function MapLibreGlobeHostComponent({
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<Map | null>(null)
   const initialCenterRef = useRef(initialCenter)
+  const nightLayerRef = useRef<NightLayer | null>(null)
+  const sunRef = useRef(sun)
   const lineLayerRef = useRef<LineLayer | null>(null)
   const linesRef = useRef(lines)
   const markersRef = useRef(markers)
@@ -179,6 +185,11 @@ export default function MapLibreGlobeHostComponent({
   }, [onUserMove, onClick])
 
   useEffect(() => {
+    sunRef.current = sun
+    nightLayerRef.current?.setSun(sun)
+  }, [sun])
+
+  useEffect(() => {
     linesRef.current = lines
     lineLayerRef.current?.setLines(lines)
   }, [lines])
@@ -223,6 +234,10 @@ export default function MapLibreGlobeHostComponent({
     const userMoveEvents = ['pointerdown', 'wheel', 'keydown']
     userMoveEvents.forEach((name) => container.addEventListener(name, handleUserMove, { passive: true }))
     map.on('style.load', () => {
+      const nightLayer = new NightLayer()
+      nightLayer.setSun(sunRef.current)
+      map.addLayer(nightLayer, namesLayerId)
+      nightLayerRef.current = nightLayer
       const lineLayer = new LineLayer()
       lineLayer.setLines(linesRef.current)
       map.addLayer(lineLayer, namesLayerId)
@@ -240,6 +255,7 @@ export default function MapLibreGlobeHostComponent({
     mapRef.current = map
     return () => {
       mapRef.current = null
+      nightLayerRef.current = null
       lineLayerRef.current = null
       modelLayerRef.current = null
       hasLoadedRef.current = false

@@ -33,7 +33,7 @@ const seaTintLayer: LayerSpecification = {
 
 // MapLibre tints the sea twice beyond 85° north, where its maps end, which shows as a
 // paler disc. This covers it in one solid colour, to match the tinted sea around it
-const seaByNorthPole = '#040414' // sampled from Blue Marble
+const seaByNorthPole = '#1c1c2e' // sampled from Blue Marble, after satellitePaint's changes
 const northPole: SourceSpecification = {
   type: 'geojson',
   data: {
@@ -50,6 +50,11 @@ const northPoleLayer: LayerSpecification = {
     'fill-antialias': false,
   },
 }
+
+// Brings out the forests, which are nearly black in Blue Marble. The minimum lifts dark
+// colours much more than pale ones, so deserts don't end up looking like ice. The
+// saturation makes up for the green that would wash out
+const satellitePaint = { 'raster-brightness-min': 0.1, 'raster-saturation': 0.2 }
 
 type Surface = { picture: SourceSpecification; layers: LayerSpecification[]; borderColor: string }
 
@@ -90,7 +95,14 @@ const surfaces = {
       maxzoom: 8,
       attribution: 'Imagery: NASA GIBS',
     },
-    layers: [land, ice, water, { id: 'picture', type: 'raster', source: 'picture' }, seaTintLayer, northPoleLayer],
+    layers: [
+      land,
+      ice,
+      water,
+      { id: 'picture', type: 'raster', source: 'picture', paint: satellitePaint },
+      seaTintLayer,
+      northPoleLayer,
+    ],
     borderColor: 'rgba(255, 255, 255, 0.45)',
   },
 } satisfies Record<string, Surface>

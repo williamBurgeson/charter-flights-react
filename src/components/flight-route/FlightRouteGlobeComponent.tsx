@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import Button from '@mui/material/Button'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import './FlightRouteGlobeComponent.css'
@@ -11,6 +11,7 @@ import { useFlightAnimation } from './useFlightAnimation'
 import { useOpeningPosition } from './useOpeningPosition'
 import type { GeoPoint } from '../../models/geo-types'
 import { greatCirclePath } from '../../utils/great-circle'
+import { placeUnderSun } from '../../utils/sun-position'
 import planeUrl from '../../assets/models/plane.glb?url'
 
 // Where the globe opens if we don't know where the user is. Same as the From Point tab
@@ -39,6 +40,9 @@ export default function FlightRouteGlobeComponent({ from, to }: { from?: GeoPoin
 
   // Waiting at the departure airport until the flight starts
   const models = useMemo(() => planeAt(0), [planeAt])
+
+  // Day and night as they are now
+  const [sun] = useState(() => placeUnderSun(new Date()))
 
   // The globe opens where the user is, if we may know, before going to the departure airport
   const { status: openingStatus, known: knownPosition, locate, settle } = useOpeningPosition()
@@ -89,7 +93,7 @@ export default function FlightRouteGlobeComponent({ from, to }: { from?: GeoPoin
     <>
       <div className="flight-route-globe">
         <MapLibreGlobeHostComponent ref={globeRef} initialCenter={knownPosition ?? defaultCenter}
-          lines={lines} models={models} onUserMove={handleUserMove} onClick={handleClick} />
+          lines={lines} models={models} sun={sun} onUserMove={handleUserMove} onClick={handleClick} />
         {route && isOffering &&
           <LocationOfferComponent isLocating={openingStatus === 'locating'} onAccept={startFromUser} onDismiss={settle} />
         }
