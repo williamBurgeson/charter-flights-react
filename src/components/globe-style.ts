@@ -22,6 +22,35 @@ const water: LayerSpecification = {
   paint: { 'fill-color': '#2b6ca3' },
 }
 
+// Brightens the sea in a dark picture, leaving the land alone. strength: from 0, just
+// the picture, to 1, flat colour
+const seaTint = { color: '#3c82be', strength: 0.5 }
+const seaTintLayer: LayerSpecification = {
+  ...water,
+  id: 'sea-tint',
+  paint: { 'fill-color': seaTint.color, 'fill-opacity': seaTint.strength, 'fill-antialias': false },
+}
+
+// MapLibre tints the sea twice beyond 85° north, where its maps end, which shows as a
+// paler disc. This covers it in one solid colour, to match the tinted sea around it
+const seaByNorthPole = '#040414' // sampled from Blue Marble
+const northPole: SourceSpecification = {
+  type: 'geojson',
+  data: {
+    type: 'Polygon',
+    coordinates: [[[-180, 85], [180, 85], [180, 85.0511], [-180, 85.0511], [-180, 85]]],
+  },
+}
+const northPoleLayer: LayerSpecification = {
+  id: 'north-pole',
+  type: 'fill',
+  source: 'northPole',
+  paint: {
+    'fill-color': ['interpolate', ['linear'], seaTint.strength, 0, seaByNorthPole, 1, seaTint.color],
+    'fill-antialias': false,
+  },
+}
+
 type Surface = { picture: SourceSpecification; layers: LayerSpecification[]; borderColor: string }
 
 const surfaces = {
@@ -61,7 +90,7 @@ const surfaces = {
       maxzoom: 8,
       attribution: 'Imagery: NASA GIBS',
     },
-    layers: [land, ice, water, { id: 'picture', type: 'raster', source: 'picture' }],
+    layers: [land, ice, water, { id: 'picture', type: 'raster', source: 'picture' }, seaTintLayer, northPoleLayer],
     borderColor: 'rgba(255, 255, 255, 0.45)',
   },
 } satisfies Record<string, Surface>
@@ -143,6 +172,7 @@ export const globeStyle: StyleSpecification = {
   sources: {
     world: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' },
     picture: surface.picture,
+    northPole,
     // Empty until the globe is given lines and markers
     lines: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
     markers: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
