@@ -1,6 +1,7 @@
 import type { GlobeView } from '../MapLibreGlobeHostComponent'
 import type { GeoPoint } from '../../models/geo-types'
 import { angleBetween } from '../../utils/great-circle'
+import { distancesAlong } from './route-progress'
 
 // All in degrees around the globe (1 degree is about 111 km)
 const longestWholeRoute = 60 // longer routes don't fit in view at once
@@ -10,15 +11,6 @@ const furthestFromCentre = 55 // beyond this, places are too near the globe's ed
 const wholeGlobe = 90
 
 const degreesBetween = (a: GeoPoint, b: GeoPoint) => angleBetween(a, b) * (180 / Math.PI)
-
-// How far along the route each point is, starting with 0
-function distancesAlong(route: GeoPoint[]): number[] {
-  const distances = [0]
-  for (let i = 1; i < route.length; i++) {
-    distances.push(distances[i - 1] + degreesBetween(route[i - 1], route[i]))
-  }
-  return distances
-}
 
 // The best view of a route before the flight starts. Any list of points will do,
 // as long as they are close together: it doesn't have to be a great circle

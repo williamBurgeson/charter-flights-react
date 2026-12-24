@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
 import { Map, NavigationControl, setWorkerUrl, type GeoJSONSource } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
@@ -84,6 +84,13 @@ function drawMarkers(map: Map, markers: GlobeMarker[]) {
   })
 }
 
+// What the globe can be told to do directly, rather than through props
+export type GlobeHandle = {
+  // Draw these in place of the markers in the props, until those change. For
+  // animation: new props would re-render the component for every frame
+  drawMarkers: (markers: GlobeMarker[]) => void
+}
+
 const noLines: GlobeLine[] = []
 const noMarkers: GlobeMarker[] = []
 
@@ -93,6 +100,7 @@ export default function MapLibreGlobeHostComponent({
   view,
   lines = noLines,
   markers = noMarkers,
+  ref,
 }: {
   // Where the globe opens. Later changes are ignored, so the map is only created once
   initialCenter: GeoPoint
@@ -101,6 +109,7 @@ export default function MapLibreGlobeHostComponent({
   // Keep these arrays stable (state or memo), as a new one is drawn again
   lines?: GlobeLine[]
   markers?: GlobeMarker[]
+  ref?: Ref<GlobeHandle>
 }) {
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<Map | null>(null)
@@ -110,6 +119,15 @@ export default function MapLibreGlobeHostComponent({
   const linesRef = useRef(lines)
   const markersRef = useRef(markers)
   const [isUnsupported, setIsUnsupported] = useState(false)
+
+  useImperativeHandle(ref, () => ({
+    drawMarkers: (newMarkers) => {
+      markersRef.current = newMarkers
+      if (mapRef.current !== null) {
+        drawMarkers(mapRef.current, newMarkers)
+      }
+    },
+  }), [])
 
   useEffect(() => {
     viewRef.current = view
