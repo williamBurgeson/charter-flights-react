@@ -1,13 +1,13 @@
 import { useCallback, useMemo, useRef } from 'react'
-import { flushSync } from 'react-dom'
 import Button from '@mui/material/Button'
+import useMediaQuery from '@mui/material/useMediaQuery'
 import './FlightRouteGlobeComponent.css'
 import type { GlobeModel } from '../globe-models'
 import MapLibreGlobeHostComponent, { type GlobeHandle } from '../MapLibreGlobeHostComponent'
 import { flightViews, viewDuring } from './flight-view'
 import LocationOfferComponent from './LocationOfferComponent'
 import { placeAlong } from './route-progress'
-import { useFlightAnimation, type FlightStatus } from './useFlightAnimation'
+import { useFlightAnimation } from './useFlightAnimation'
 import { useOpeningPosition } from './useOpeningPosition'
 import type { GeoPoint } from '../../models/geo-types'
 import { greatCirclePath } from '../../utils/great-circle'
@@ -21,13 +21,8 @@ const routeLook = { color: '#39ffd0', width: 2, glow: true }
 
 const planeSize = 34 // from nose to tail, in pixels
 
-const buttonLabels: Record<FlightStatus, string> = {
-  ready: 'Start flight',
-  flying: 'In flight',
-  landed: 'Replay',
-}
-
-// The route between two places on the globe, or just the globe without them
+// The route between two places on the globe, or just the globe without them. The
+// flight starts by itself, and clicking the globe replays it
 export default function FlightRouteGlobeComponent({ from, to }: { from?: GeoPoint; to?: GeoPoint }) {
   const globeRef = useRef<GlobeHandle>(null)
   const route = useMemo(() => (from && to ? greatCirclePath(from, to) : undefined), [from, to])
@@ -53,15 +48,19 @@ export default function FlightRouteGlobeComponent({ from, to }: { from?: GeoPoin
   // The globe turns with the plane, until the user takes hold of it
   const isFollowingRef = useRef(true)
   const handleUserMove = useCallback(() => {
-    isFollowingRef.current = false
-    settle()
-  }, [settle])
+    // While we wait for an answer, they can look around without missing the flight
+    if (!isOffering) {
+      isFollowingRef.current = false
+    }
+  }, [isOffering])
+
+  // Not by itself if their device is set to reduce motion
+  const prefersStillness = useMediaQuery('(prefers-reduced-motion: reduce)', { noSsr: true })
 
   const { status, start } = useFlightAnimation(route, {
+    startsItself: openingStatus === 'settled' && !prefersStillness,
     beforeTakeOff: async () => {
       isFollowingRef.current = true
-      // At once, or the globe's own glide to the airport would cut this one short
-      flushSync(settle)
       if (views) {
         await globeRef.current?.glideTo(views.start)
       }
@@ -74,6 +73,14 @@ export default function FlightRouteGlobeComponent({ from, to }: { from?: GeoPoin
     },
   })
 
+  const canStart = route !== undefined && openingStatus === 'settled' &&
+    (status === 'landed' || (status === 'ready' && prefersStillness))
+  const handleClick = () => {
+    if (canStart) {
+      start()
+    }
+  }
+
   if (openingStatus === 'checking') {
     return <p>Loading globe...</p>
   }
@@ -82,14 +89,18 @@ export default function FlightRouteGlobeComponent({ from, to }: { from?: GeoPoin
     <>
       <div className="flight-route-globe">
         <MapLibreGlobeHostComponent ref={globeRef} initialCenter={knownPosition ?? defaultCenter}
-          view={isOffering ? undefined : views?.start} lines={lines} models={models} onUserMove={handleUserMove} />
+          lines={lines} models={models} onUserMove={handleUserMove} onClick={handleClick} />
         {route && isOffering &&
           <LocationOfferComponent isLocating={openingStatus === 'locating'} onAccept={startFromUser} onDismiss={settle} />
         }
       </div>
       {route &&
         <div className="flight-route-actions">
-          <Button variant="contained" size="small" disabled={status === 'flying'} onClick={start}>{buttonLabels[status]}</Button>
+          {/* A button too, for keyboards. Keeps its space while hidden, so nothing moves */}
+          <Button className="flight-route-hint" size="small" onClick={handleClick}
+            style={{ visibility: canStart ? 'visible' : 'hidden' }}>
+            Click the globe to {status === 'landed' ? 'replay' : 'start'}
+          </Button>
         </div>
       }
     </>

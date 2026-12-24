@@ -15,6 +15,7 @@ export type GlobeView = { center: GeoPoint; radius: number }
 
 const wholeGlobeShare = 0.9 // of the container's width or height, whichever is smaller
 const glideMilliseconds = 2500
+const longestLoadMilliseconds = 8000 // in case some of the map never comes
 
 // MapLibre's zoom for a view. Its camera is 1.5 container heights from the globe's
 // surface, and the same zoom draws a larger globe the further north or south the center
@@ -109,7 +110,8 @@ export type GlobeHandle = {
   drawModels: (models: GlobeModel[]) => void
   // Go straight to a view, e.g. for each frame of an animation
   jumpTo: (view: GlobeView) => void
-  // Glide to a view, or not if already there. Done on arrival, or if the user takes over
+  // Glide to a view once the globe has loaded, or not if already there. Done on
+  // arrival, or if the user takes over
   glideTo: (view: GlobeView) => Promise<void>
 }
 
@@ -120,35 +122,35 @@ const noModels: GlobeModel[] = []
 // The only component that uses MapLibre, to keep it out of the rest of the app
 export default function MapLibreGlobeHostComponent({
   initialCenter,
-  view,
   lines = noLines,
   markers = noMarkers,
   models = noModels,
   onUserMove,
+  onClick,
   ref,
 }: {
   // Where the globe opens. Later changes are ignored, so the map is only created once
   initialCenter: GeoPoint
-  // Glides there once the globe has loaded, and again whenever this changes
-  view?: GlobeView
   // Keep these arrays stable (state or memo), as a new one is drawn again
   lines?: GlobeLine[]
   markers?: GlobeMarker[]
   models?: GlobeModel[]
   // The user has taken hold of the globe, to turn or zoom it
   onUserMove?: () => void
+  // A click or tap, not the end of a drag
+  onClick?: () => void
   ref?: Ref<GlobeHandle>
 }) {
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<Map | null>(null)
   const initialCenterRef = useRef(initialCenter)
-  const viewRef = useRef(view)
-  const hasLoadedRef = useRef(false)
   const linesRef = useRef(lines)
   const markersRef = useRef(markers)
   const modelLayerRef = useRef<ModelLayer | null>(null)
   const modelsRef = useRef(models)
+  const hasLoadedRef = useRef(false)
   const onUserMoveRef = useRef(onUserMove)
+  const onClickRef = useRef(onClick)
   const [isUnsupported, setIsUnsupported] = useState(false)
 
   useImperativeHandle(ref, () => ({
@@ -169,7 +171,13 @@ export default function MapLibreGlobeHostComponent({
     },
     glideTo: async (newView) => {
       const map = mapRef.current
-      if (map === null || isAt(map, newView)) {
+      if (map !== null && !hasLoadedRef.current) {
+        await Promise.race([
+          map.once('load'),
+          new Promise((resolve) => setTimeout(resolve, longestLoadMilliseconds)),
+        ])
+      }
+      if (map === null || map !== mapRef.current || isAt(map, newView)) {
         return
       }
       glideTo(map, newView)
@@ -181,14 +189,8 @@ export default function MapLibreGlobeHostComponent({
 
   useEffect(() => {
     onUserMoveRef.current = onUserMove
-  }, [onUserMove])
-
-  useEffect(() => {
-    viewRef.current = view
-    if (mapRef.current !== null && hasLoadedRef.current && view) {
-      glideTo(mapRef.current, view)
-    }
-  }, [view])
+    onClickRef.current = onClick
+  }, [onUserMove, onClick])
 
   useEffect(() => {
     linesRef.current = lines
@@ -246,10 +248,8 @@ export default function MapLibreGlobeHostComponent({
     })
     map.once('load', () => {
       hasLoadedRef.current = true
-      if (viewRef.current) {
-        glideTo(map, viewRef.current)
-      }
     })
+    map.on('click', () => onClickRef.current?.())
     mapRef.current = map
     return () => {
       mapRef.current = null
