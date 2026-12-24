@@ -135,8 +135,7 @@ export default function BookFlightComponent() {
     const state: BookedFlightState = {
       ...newPageVisitState(),
       bookedFlight: {
-        originIata: departure.iata,
-        destinationIata: destination.iata,
+        flight: { originAirportIata: departure.iata, destinationAirportIata: destination.iata, departureTime: departsAt },
         departsLocal: `${departureTime.time} on ${dayjs(departureTime.date).format('ddd D MMM')}`,
         departurePlace: departure.city || departure.name,
       },

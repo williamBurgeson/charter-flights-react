@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link as RouterLink, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import Link from '@mui/material/Link'
 import Snackbar from '@mui/material/Snackbar'
 import Alert from '@mui/material/Alert'
 import Tabs from '@mui/material/Tabs'
@@ -12,7 +13,8 @@ import FlightSearchCriteriaComponent from './FlightSearchCriteriaComponent'
 import AppliedFiltersComponent from './AppliedFiltersComponent'
 import { flightCriteriaKey, readFlightCriteria, writeFlightCriteria, type FlightCriteria } from '../../utils/flight-criteria-query-string'
 import { toQueryString } from '../../utils/query-string-utils'
-import { currentPageVisitState } from '../../utils/page-visit'
+import { currentPageVisitState, newPageVisitState } from '../../utils/page-visit'
+import { flightRouteUrl } from '../../utils/flight-route-url'
 import { readBookedFlightNotice } from '../../utils/booked-flight-notice'
 
 function TabPanel({ children, value, index }: { children?: React.ReactNode; value: number; index: number }) {
@@ -30,6 +32,7 @@ export default function FlightSearchTabPanelComponent() {
   // read once, shown as a toast
   const location = useLocation()
   const [bookedFlight] = useState(() => readBookedFlightNotice(location.state))
+  const [routeVisit] = useState(newPageVisitState)
   const [showBookedToast, setShowBookedToast] = useState(bookedFlight !== null)
 
   // Then take it out of the history entry, keeping the page visit, so Back,
@@ -83,11 +86,14 @@ export default function FlightSearchTabPanelComponent() {
       </Box>
 
       {bookedFlight &&
-        <Snackbar open={showBookedToast} autoHideDuration={6000} onClose={() => setShowBookedToast(false)}
+        <Snackbar open={showBookedToast} autoHideDuration={10000} onClose={() => setShowBookedToast(false)}
           anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
           <Alert severity="success" variant="filled" onClose={() => setShowBookedToast(false)}>
-            Flight booked: {bookedFlight.originIata} to {bookedFlight.destinationIata},
-            departing {bookedFlight.departsLocal} ({bookedFlight.departurePlace} time)
+            Flight booked: {bookedFlight.flight.originAirportIata} to {bookedFlight.flight.destinationAirportIata},
+            departing {bookedFlight.departsLocal} ({bookedFlight.departurePlace} time).{' '}
+            <Link component={RouterLink} to={flightRouteUrl(bookedFlight.flight)} state={routeVisit} color="inherit">
+              View route
+            </Link>
           </Alert>
         </Snackbar>
       }

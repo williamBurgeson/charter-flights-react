@@ -1,5 +1,10 @@
-import { useCallback } from "react"
+import { useCallback, useState } from "react"
+import { Link as RouterLink } from "react-router-dom"
+import Button from "@mui/material/Button"
+import PublicIcon from "@mui/icons-material/Public"
 import type { Flight } from "../../models/flight.model"
+import { flightRouteUrl } from "../../utils/flight-route-url"
+import { newPageVisitState } from "../../utils/page-visit"
 
 // No key prop here: React reserves key for itself and never passes it to the
 // component. Lists of these set key on <FlightItemDisplayComponent key=...>.
@@ -8,6 +13,7 @@ type Props = {
 }
 
 export default function FlightItemDisplayComponent({ flight }: Props) {
+  const [routeVisit] = useState(newPageVisitState)
 
   // Quick helper to shorten verbose airport names in the UI.
   // Rules applied:
@@ -60,6 +66,11 @@ export default function FlightItemDisplayComponent({ flight }: Props) {
       <div className="date">
         <div className="date-departure">{formatDateShort(flight.departureTime)}</div>
         <div className="date-arrival">ETA {formatDateNoYear(flight.arrivalTime)}</div>
+        <Button className="view-route" size="small" startIcon={<PublicIcon />}
+          component={RouterLink} to={flightRouteUrl(flight)} state={routeVisit}
+          aria-label={`View route from ${flight.originAirportIata} to ${flight.destinationAirportIata}`}>
+          View route
+        </Button>
       </div>
       <div className="airport dest">
         <div className="airport-code">{flight.destinationAirportIata}</div>
