@@ -62,7 +62,7 @@ export default function FlightRouteComponent() {
         {problem ?? (from && to ? `${from.name} (${from.iata}) to ${to.name} (${to.iata})` : 'Loading airports...')}
       </Typography>
       <Suspense fallback={<p>Loading globe...</p>}>
-        <FlightRouteGlobeComponent />
+        {problem === null ? <FlightRouteGlobeComponent from={from} to={to} /> : <FlightRouteGlobeComponent />}
       </Suspense>
     </div>
   )

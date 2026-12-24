@@ -69,6 +69,31 @@ const surfaces = {
 // TRIAL: switch between surfaces.naturalEarth and surfaces.blueMarble
 const surface: Surface = surfaces.blueMarble
 
+const routeColor = '#39ffd0'
+
+// The route as a glowing tube: a wide soft glow, a tighter bright one, and a
+// thin, nearly white core
+const routeLayers: LayerSpecification[] = [
+  {
+    id: 'route-glow',
+    type: 'line',
+    source: 'route',
+    paint: { 'line-color': routeColor, 'line-width': 16, 'line-blur': 14, 'line-opacity': 0.6 },
+  },
+  {
+    id: 'route-edge',
+    type: 'line',
+    source: 'route',
+    paint: { 'line-color': routeColor, 'line-width': 6, 'line-blur': 3 },
+  },
+  {
+    id: 'route-core',
+    type: 'line',
+    source: 'route',
+    paint: { 'line-color': '#eafffb', 'line-width': 2 },
+  },
+]
+
 // The globe's look: a picture of the Earth's surface, with borders and names
 // from OpenFreeMap's map data (OpenMapTiles layers) in our own colours.
 // MapLibre shows the map credits
@@ -79,6 +104,8 @@ export const globeStyle: StyleSpecification = {
   sources: {
     world: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' },
     picture: surface.picture,
+    // Empty until the globe is given a route
+    route: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
   },
   layers: [
     ...surface.layers,
@@ -90,6 +117,7 @@ export const globeStyle: StyleSpecification = {
       filter: ['all', ['==', ['get', 'admin_level'], 2], ['!=', ['get', 'maritime'], 1]],
       paint: { 'line-color': surface.borderColor, 'line-width': 0.8 },
     },
+    ...routeLayers,
     {
       id: 'cities',
       type: 'symbol',

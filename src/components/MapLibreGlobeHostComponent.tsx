@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Map, NavigationControl, setWorkerUrl } from 'maplibre-gl'
+import { Map, NavigationControl, setWorkerUrl, type GeoJSONSource } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import './MapLibreGlobeHostComponent.css'
@@ -16,16 +16,40 @@ function fitWholeGlobe(containerWidth: number): number {
   return wholeGlobeZoom + Math.min(0, Math.log2(containerWidth / wholeGlobeWidth))
 }
 
+function drawRoute(map: Map, route: GeoPoint[]) {
+  // No source yet if the style is still loading: see style.load below
+  map.getSource<GeoJSONSource>('route')?.setData({
+    type: 'Feature',
+    properties: {},
+    geometry: { type: 'LineString', coordinates: route.map((p) => [p.lon_decimal, p.lat_decimal]) },
+  })
+}
+
+const noRoute: GeoPoint[] = []
+
 // The only component that uses MapLibre, to keep it out of the rest of the app
 export default function MapLibreGlobeHostComponent({
   initialCenter,
+  route = noRoute,
 }: {
   // Where the globe opens. Later changes are ignored, so the map is only created once
   initialCenter: GeoPoint
+  // The line to draw, as points close enough together to look smooth. Any list
+  // of points will do: it doesn't have to be a great circle
+  route?: GeoPoint[]
 }) {
   const containerRef = useRef<HTMLDivElement>(null)
+  const mapRef = useRef<Map | null>(null)
   const initialCenterRef = useRef(initialCenter)
+  const routeRef = useRef(route)
   const [isUnsupported, setIsUnsupported] = useState(false)
+
+  useEffect(() => {
+    routeRef.current = route
+    if (mapRef.current !== null) {
+      drawRoute(mapRef.current, route)
+    }
+  }, [route])
 
   useEffect(() => {
     if (containerRef.current === null) {
@@ -47,7 +71,12 @@ export default function MapLibreGlobeHostComponent({
       return
     }
     map.addControl(new NavigationControl())
-    return () => map.remove()
+    map.on('style.load', () => drawRoute(map, routeRef.current))
+    mapRef.current = map
+    return () => {
+      mapRef.current = null
+      map.remove()
+    }
   }, [])
 
   if (isUnsupported) {
