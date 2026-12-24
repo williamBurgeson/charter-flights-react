@@ -30,13 +30,13 @@ describe('placeAlong', () => {
 })
 
 describe('animationSeconds', () => {
-  it('is between 10 and 20 seconds, and longer for longer flights', () => {
+  it('is between 12 and 40 seconds, and longer for longer flights', () => {
     const paris = animationSeconds([LONDON, PARIS])
     const tokyo = animationSeconds([LONDON, TOKYO])
 
-    expect(paris).toBeGreaterThan(10)
+    expect(paris).toBeGreaterThan(12)
     expect(tokyo).toBeGreaterThan(paris)
-    expect(tokyo).toBeLessThan(20)
+    expect(tokyo).toBeLessThan(40)
   })
 })
 

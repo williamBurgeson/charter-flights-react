@@ -4,6 +4,7 @@ import useMediaQuery from '@mui/material/useMediaQuery'
 import './FlightRouteGlobeComponent.css'
 import type { GlobeModel } from '../globe-models'
 import MapLibreGlobeHostComponent, { type GlobeHandle } from '../MapLibreGlobeHostComponent'
+import FlightClocksComponent, { type FlightClock, type FlightClocksHandle, type FlightClocksReading } from './FlightClocksComponent'
 import { flightViews, viewDuring } from './flight-view'
 import LocationOfferComponent from './LocationOfferComponent'
 import { placeAlong } from './route-progress'
@@ -24,13 +25,17 @@ const routeLook = { color: '#39ffd0', width: 2, glow: true }
 
 const planeSize = 34 // from nose to tail, in pixels
 
+const clockStep = 5 * 60 * 1000 // in milliseconds. Any less in flight and it's a blur
+
 // The route between two places on the globe, or just the globe without them. The
 // flight starts by itself, and clicking the globe replays it. departsAt: for day and
-// night to be as they are then, or as they are now without it
-export default function FlightRouteGlobeComponent({ from, to, departsAt }: {
+// night to be as they are then, or as they are now without it. timeZones: to
+// show the time at both airports, at the plane and in UTC
+export default function FlightRouteGlobeComponent({ from, to, departsAt, timeZones }: {
   from?: GeoPoint
   to?: GeoPoint
   departsAt?: Date
+  timeZones?: { from: FlightClock; to: FlightClock; at: (place: GeoPoint) => string }
 }) {
   const globeRef = useRef<GlobeHandle>(null)
   const route = useMemo(() => (from && to ? greatCirclePath(from, to) : undefined), [from, to])
@@ -48,16 +53,31 @@ export default function FlightRouteGlobeComponent({ from, to, departsAt }: {
   // Waiting at the departure airport until the flight starts
   const models = useMemo(() => planeAt(0), [planeAt])
 
-  // Day and night when it leaves, moving on from there as it flies
+  // The time, for the clocks and day and night: when it leaves, moving on as it flies
   const { calculateDistance } = useDistanceCalculator()
   const { getArrivalTime } = useFlightTimeCalculator()
   const takeOffRef = useRef(new Date(0))
-  const sun = useMemo(() => placeUnderSun(departsAt ?? new Date()), [departsAt])
-  const sunDuring = (fraction: number): GeoPoint => {
+  const clocksRef = useRef<FlightClocksHandle>(null)
+  const initialTime = useMemo(() => departsAt ?? new Date(), [departsAt])
+  const sun = useMemo(() => placeUnderSun(initialTime), [initialTime])
+  const timeDuring = (fraction: number): Date => {
     const takeOff = takeOffRef.current
     const landing = from && to ? getArrivalTime(takeOff, calculateDistance(from, to)) : takeOff
-    return placeUnderSun(new Date(takeOff.getTime() + fraction * (landing.getTime() - takeOff.getTime())))
+    return new Date(takeOff.getTime() + fraction * (landing.getTime() - takeOff.getTime()))
   }
+
+  const readClocks = (time: Date, fraction: number): FlightClocksReading | undefined => (
+    route && timeZones && {
+      time,
+      clocks: [
+        timeZones.from,
+        { label: 'Plane', timeZone: timeZones.at(placeAlong(route, fraction).position) },
+        timeZones.to,
+        { label: 'UTC', timeZone: 'UTC' },
+      ],
+    }
+  )
+  const initialReading = readClocks(initialTime, 0)
 
   // The globe opens where the user is, if we may know, before going to the departure airport
   const { status: openingStatus, known: knownPosition, locate, settle } = useOpeningPosition()
@@ -89,7 +109,14 @@ export default function FlightRouteGlobeComponent({ from, to, departsAt }: {
         takeOffRef.current = departsAt ?? new Date()
       }
       globeRef.current?.drawModels(planeAt(fraction))
-      globeRef.current?.drawSun(sunDuring(fraction))
+      const time = timeDuring(fraction)
+      globeRef.current?.drawSun(placeUnderSun(time))
+      const isInFlight = fraction > 0 && fraction < 1
+      const reading = readClocks(
+        isInFlight ? new Date(Math.floor(time.getTime() / clockStep) * clockStep) : time, fraction)
+      if (reading) {
+        clocksRef.current?.show(reading)
+      }
       if (views && fraction > 0 && isFollowingRef.current) {
         globeRef.current?.jumpTo(viewDuring(views, fraction))
       }
@@ -117,6 +144,10 @@ export default function FlightRouteGlobeComponent({ from, to, departsAt }: {
           <LocationOfferComponent isLocating={openingStatus === 'locating'} onAccept={startFromUser} onDismiss={settle} />
         }
       </div>
+      {initialReading &&
+        <FlightClocksComponent key={`${timeZones?.from.label} ${timeZones?.to.label} ${initialTime.getTime()}`} ref={clocksRef}
+          initialReading={initialReading} />
+      }
       {route &&
         <div className="flight-route-actions">
           {/* A button too, for keyboards. Keeps its space while hidden, so nothing moves */}

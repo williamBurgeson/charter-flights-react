@@ -29,8 +29,8 @@ export function placeAlong(route: GeoPoint[], fraction: number): { position: Geo
 }
 
 const halfwayRoundTheWorld = 180
-const shortestSeconds = 10
-const longestSeconds = 20
+const shortestSeconds = 12
+const longestSeconds = 40
 
 // How long the animation takes: longer flights take longer, but nowhere near in
 // proportion, or short ones would be over in a blink

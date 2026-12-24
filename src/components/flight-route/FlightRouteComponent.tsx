@@ -3,7 +3,10 @@ import { useSearchParams } from 'react-router-dom'
 import Typography from '@mui/material/Typography'
 import './FlightRouteComponent.css'
 import { useAirports } from '../../hooks/data/useAirports'
+import { useTimeZones } from '../../hooks/data/useTimeZones'
 import type { Airport } from '../../models/airport.model'
+import type { TimeZone } from '../../models/timezone.model'
+import { makeTimeZoneLookup } from '../../utils/time-zone-at'
 
 // Loaded only when this page is opened: MapLibre is large
 const FlightRouteGlobeComponent = lazy(() => import('./FlightRouteGlobeComponent'))
@@ -54,6 +57,22 @@ export default function FlightRouteComponent() {
   const from = findAirport(airports, fromCode)
   const to = findAirport(airports, toCode)
 
+  // For local times. The globe does without if this fails
+  const { getAll: getAllTimeZones } = useTimeZones()
+  const [allTimeZones, setAllTimeZones] = useState<TimeZone[] | null>(null)
+
+  useEffect(() => {
+    getAllTimeZones().then(setAllTimeZones).catch((e) => console.error('Could not load the time zones', e))
+  }, [getAllTimeZones])
+
+  const timeZones = useMemo(() => {
+    if (!airports || !allTimeZones || !from || !to) {
+      return undefined
+    }
+    const at = makeTimeZoneLookup(airports, allTimeZones)
+    return { from: { label: from.iata, timeZone: at(from) }, to: { label: to.iata, timeZone: at(to) }, at }
+  }, [airports, allTimeZones, from, to])
+
   // What to tell the user if there is no route to show
   const findProblem = (): string | null => {
     if (fromCode === '' && toCode === '') return `No flight chosen. Add one to the address, e.g. ${exampleSearch}`
@@ -76,7 +95,7 @@ export default function FlightRouteComponent() {
         {problem ?? (from && to ? `${from.name} (${from.iata}) to ${to.name} (${to.iata})` : 'Loading airports...')}
       </Typography>
       <Suspense fallback={<p>Loading globe...</p>}>
-        {problem === null ? <FlightRouteGlobeComponent from={from} to={to} departsAt={departsAt} /> : <FlightRouteGlobeComponent />}
+        {problem === null ? <FlightRouteGlobeComponent from={from} to={to} departsAt={departsAt} timeZones={timeZones} /> : <FlightRouteGlobeComponent />}
       </Suspense>
     </div>
   )
