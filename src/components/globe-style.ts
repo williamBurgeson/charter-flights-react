@@ -70,6 +70,7 @@ const surfaces = {
 const surface: Surface = surfaces.blueMarble
 
 const routeColor = '#39ffd0'
+const roundEnds = { 'line-cap': 'round', 'line-join': 'round' } as const
 
 // The route as a glowing tube: a wide soft glow, a tighter bright one, and a
 // thin, nearly white core
@@ -78,18 +79,21 @@ const routeLayers: LayerSpecification[] = [
     id: 'route-glow',
     type: 'line',
     source: 'route',
+    layout: roundEnds,
     paint: { 'line-color': routeColor, 'line-width': 16, 'line-blur': 14, 'line-opacity': 0.6 },
   },
   {
     id: 'route-edge',
     type: 'line',
     source: 'route',
+    layout: roundEnds,
     paint: { 'line-color': routeColor, 'line-width': 6, 'line-blur': 3 },
   },
   {
     id: 'route-core',
     type: 'line',
     source: 'route',
+    layout: roundEnds,
     paint: { 'line-color': '#eafffb', 'line-width': 2 },
   },
 ]
