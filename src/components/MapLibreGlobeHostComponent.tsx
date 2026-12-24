@@ -3,6 +3,7 @@ import { Map, NavigationControl, setWorkerUrl, type GeoJSONSource } from 'maplib
 import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import './MapLibreGlobeHostComponent.css'
+import { ModelLayer, type GlobeModel } from './globe-models'
 import { globeStyle } from './globe-style'
 import type { GeoPoint } from '../models/geo-types'
 
@@ -104,6 +105,8 @@ export type GlobeHandle = {
   // Draw these in place of the markers in the props, until those change. For
   // animation: new props would re-render the component for every frame
   drawMarkers: (markers: GlobeMarker[]) => void
+  // The same for the models
+  drawModels: (models: GlobeModel[]) => void
   // Go straight to a view, e.g. for each frame of an animation
   jumpTo: (view: GlobeView) => void
   // Glide to a view, or not if already there. Done on arrival, or if the user takes over
@@ -112,6 +115,7 @@ export type GlobeHandle = {
 
 const noLines: GlobeLine[] = []
 const noMarkers: GlobeMarker[] = []
+const noModels: GlobeModel[] = []
 
 // The only component that uses MapLibre, to keep it out of the rest of the app
 export default function MapLibreGlobeHostComponent({
@@ -119,6 +123,7 @@ export default function MapLibreGlobeHostComponent({
   view,
   lines = noLines,
   markers = noMarkers,
+  models = noModels,
   onUserMove,
   ref,
 }: {
@@ -129,6 +134,7 @@ export default function MapLibreGlobeHostComponent({
   // Keep these arrays stable (state or memo), as a new one is drawn again
   lines?: GlobeLine[]
   markers?: GlobeMarker[]
+  models?: GlobeModel[]
   // The user has taken hold of the globe, to turn or zoom it
   onUserMove?: () => void
   ref?: Ref<GlobeHandle>
@@ -140,6 +146,8 @@ export default function MapLibreGlobeHostComponent({
   const hasLoadedRef = useRef(false)
   const linesRef = useRef(lines)
   const markersRef = useRef(markers)
+  const modelLayerRef = useRef<ModelLayer | null>(null)
+  const modelsRef = useRef(models)
   const onUserMoveRef = useRef(onUserMove)
   const [isUnsupported, setIsUnsupported] = useState(false)
 
@@ -149,6 +157,10 @@ export default function MapLibreGlobeHostComponent({
       if (mapRef.current !== null) {
         drawMarkers(mapRef.current, newMarkers)
       }
+    },
+    drawModels: (newModels) => {
+      modelsRef.current = newModels
+      modelLayerRef.current?.setModels(newModels)
     },
     jumpTo: (newView) => {
       if (mapRef.current !== null) {
@@ -193,6 +205,11 @@ export default function MapLibreGlobeHostComponent({
   }, [markers])
 
   useEffect(() => {
+    modelsRef.current = models
+    modelLayerRef.current?.setModels(models)
+  }, [models])
+
+  useEffect(() => {
     if (containerRef.current === null) {
       return
     }
@@ -204,6 +221,7 @@ export default function MapLibreGlobeHostComponent({
         style: globeStyle,
         center: [center.lon_decimal, center.lat_decimal],
         zoom: zoomFor({ center, radius: 90 }, containerRef.current),
+        canvasContextAttributes: { antialias: true }, // smooth edges on the models
       })
     } catch (e) {
       // MapLibre throws if the browser has no WebGL
@@ -221,6 +239,10 @@ export default function MapLibreGlobeHostComponent({
     map.on('style.load', () => {
       drawLines(map, linesRef.current)
       drawMarkers(map, markersRef.current)
+      const modelLayer = new ModelLayer()
+      modelLayer.setModels(modelsRef.current)
+      map.addLayer(modelLayer)
+      modelLayerRef.current = modelLayer
     })
     map.once('load', () => {
       hasLoadedRef.current = true
@@ -231,6 +253,7 @@ export default function MapLibreGlobeHostComponent({
     mapRef.current = map
     return () => {
       mapRef.current = null
+      modelLayerRef.current = null
       hasLoadedRef.current = false
       userMoveEvents.forEach((name) => container.removeEventListener(name, handleUserMove))
       map.remove()

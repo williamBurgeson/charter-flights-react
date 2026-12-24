@@ -137,7 +137,8 @@ const markerLayer: LayerSpecification = {
 // MapLibre shows the map credits
 export const globeStyle: StyleSpecification = {
   version: 8,
-  projection: { type: 'globe' },
+  // A globe however far the user zooms in ('globe' turns flat, close up)
+  projection: { type: 'vertical-perspective' },
   glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
   sources: {
     world: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' },
