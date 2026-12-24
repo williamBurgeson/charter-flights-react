@@ -16,12 +16,19 @@ function fitWholeGlobe(containerWidth: number): number {
   return wholeGlobeZoom + Math.min(0, Math.log2(containerWidth / wholeGlobeWidth))
 }
 
-function drawRoute(map: Map, route: GeoPoint[]) {
+// points: close enough together to look smooth, as they are joined by straight lines
+// width: in pixels, not counting the glow
+export type GlobeLine = { points: GeoPoint[]; color: string; width: number; glow?: boolean }
+
+function drawLines(map: Map, lines: GlobeLine[]) {
   // No source yet if the style is still loading: see style.load below
-  map.getSource<GeoJSONSource>('route')?.setData({
-    type: 'Feature',
-    properties: {},
-    geometry: { type: 'LineString', coordinates: route.map((p) => [p.lon_decimal, p.lat_decimal]) },
+  map.getSource<GeoJSONSource>('lines')?.setData({
+    type: 'FeatureCollection',
+    features: lines.map(({ points, color, width, glow = false }) => ({
+      type: 'Feature',
+      properties: { color, width, glow },
+      geometry: { type: 'LineString', coordinates: points.map((p) => [p.lon_decimal, p.lat_decimal]) },
+    })),
   })
 }
 
@@ -52,36 +59,34 @@ function drawMarkers(map: Map, markers: GlobeMarker[]) {
   })
 }
 
-const noRoute: GeoPoint[] = []
+const noLines: GlobeLine[] = []
 const noMarkers: GlobeMarker[] = []
 
 // The only component that uses MapLibre, to keep it out of the rest of the app
 export default function MapLibreGlobeHostComponent({
   initialCenter,
-  route = noRoute,
+  lines = noLines,
   markers = noMarkers,
 }: {
   // Where the globe opens. Later changes are ignored, so the map is only created once
   initialCenter: GeoPoint
-  // The line to draw, as points close enough together to look smooth. Any list
-  // of points will do: it doesn't have to be a great circle
-  route?: GeoPoint[]
-  // Keep the array stable (state or memo), as a new one is drawn again
+  // Keep these arrays stable (state or memo), as a new one is drawn again
+  lines?: GlobeLine[]
   markers?: GlobeMarker[]
 }) {
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<Map | null>(null)
   const initialCenterRef = useRef(initialCenter)
-  const routeRef = useRef(route)
+  const linesRef = useRef(lines)
   const markersRef = useRef(markers)
   const [isUnsupported, setIsUnsupported] = useState(false)
 
   useEffect(() => {
-    routeRef.current = route
+    linesRef.current = lines
     if (mapRef.current !== null) {
-      drawRoute(mapRef.current, route)
+      drawLines(mapRef.current, lines)
     }
-  }, [route])
+  }, [lines])
 
   useEffect(() => {
     markersRef.current = markers
@@ -111,7 +116,7 @@ export default function MapLibreGlobeHostComponent({
     }
     map.addControl(new NavigationControl())
     map.on('style.load', () => {
-      drawRoute(map, routeRef.current)
+      drawLines(map, linesRef.current)
       drawMarkers(map, markersRef.current)
     })
     mapRef.current = map

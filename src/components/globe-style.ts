@@ -69,32 +69,50 @@ const surfaces = {
 // TRIAL: switch between surfaces.naturalEarth and surfaces.blueMarble
 const surface: Surface = surfaces.blueMarble
 
-const routeColor = '#39ffd0'
 const roundEnds = { 'line-cap': 'round', 'line-join': 'round' } as const
 
-// The route as a glowing tube: a wide soft glow, a tighter bright one, and a
-// thin, nearly white core
-const routeLayers: LayerSpecification[] = [
+// Lines have their own color, width and glow. A glowing one is a bright tube: a
+// wide soft glow, a tighter bright one, and a nearly white core as wide as asked
+const lineLayers: LayerSpecification[] = [
   {
-    id: 'route-glow',
+    id: 'lines-glow',
     type: 'line',
-    source: 'route',
+    source: 'lines',
+    filter: ['get', 'glow'],
     layout: roundEnds,
-    paint: { 'line-color': routeColor, 'line-width': 16, 'line-blur': 14, 'line-opacity': 0.6 },
+    paint: {
+      'line-color': ['get', 'color'],
+      'line-width': ['*', 8, ['get', 'width']],
+      'line-blur': ['*', 7, ['get', 'width']],
+      'line-opacity': 0.6,
+    },
   },
   {
-    id: 'route-edge',
+    id: 'lines-edge',
     type: 'line',
-    source: 'route',
+    source: 'lines',
+    filter: ['get', 'glow'],
     layout: roundEnds,
-    paint: { 'line-color': routeColor, 'line-width': 6, 'line-blur': 3 },
+    paint: {
+      'line-color': ['get', 'color'],
+      'line-width': ['*', 3, ['get', 'width']],
+      'line-blur': ['*', 1.5, ['get', 'width']],
+    },
   },
   {
-    id: 'route-core',
+    id: 'lines-core',
     type: 'line',
-    source: 'route',
+    source: 'lines',
     layout: roundEnds,
-    paint: { 'line-color': '#eafffb', 'line-width': 2 },
+    paint: {
+      // How far from the line's color (0) to white (1)
+      'line-color': [
+        'interpolate', ['linear'], ['case', ['get', 'glow'], 0.9, 0],
+        0, ['to-color', ['get', 'color']],
+        1, '#ffffff',
+      ],
+      'line-width': ['get', 'width'],
+    },
   },
 ]
 
@@ -124,8 +142,8 @@ export const globeStyle: StyleSpecification = {
   sources: {
     world: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' },
     picture: surface.picture,
-    // Empty until the globe is given a route and markers
-    route: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+    // Empty until the globe is given lines and markers
+    lines: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
     markers: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
   },
   layers: [
@@ -138,7 +156,7 @@ export const globeStyle: StyleSpecification = {
       filter: ['all', ['==', ['get', 'admin_level'], 2], ['!=', ['get', 'maritime'], 1]],
       paint: { 'line-color': surface.borderColor, 'line-width': 0.8 },
     },
-    ...routeLayers,
+    ...lineLayers,
     {
       id: 'cities',
       type: 'symbol',
