@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { angleBetween, greatCirclePath, pointAlongGreatCircle, toGeoPoint, toSpherePoint } from './great-circle'
+import { angleBetween, greatCirclePath, headingAlongGreatCircle, pointAlongGreatCircle, toGeoPoint, toSpherePoint } from './great-circle'
 import type { GeoPoint } from '../models/geo-types'
 
 const LONDON: GeoPoint = { lat_decimal: 51.471, lon_decimal: -0.46 }
@@ -108,5 +108,37 @@ describe('awkward routes', () => {
 
     expect(Math.max(...jumps)).toBeLessThan(5)
     expect(path[path.length - 1].lon_decimal).toBeCloseTo(expectedLastLon)
+  })
+})
+
+describe('headingAlongGreatCircle', () => {
+  const EQUATOR: GeoPoint = { lat_decimal: 0, lon_decimal: 0 }
+
+  it.each([
+    ['north', { lat_decimal: 10, lon_decimal: 0 }, 0],
+    ['east', { lat_decimal: 0, lon_decimal: 10 }, 90],
+    ['south', { lat_decimal: -10, lon_decimal: 0 }, 180],
+    ['west', { lat_decimal: 0, lon_decimal: -10 }, 270],
+  ])('points %s', (_name, to, expected) => {
+    expect(headingAlongGreatCircle(EQUATOR, to, 0.5)).toBeCloseTo(expected)
+  })
+
+  it('leaves London for Tokyo heading north-east and arrives heading south-east', () => {
+    expect(headingAlongGreatCircle(LONDON, TOKYO, 0)).toBeCloseTo(31.4, 0)
+    expect(headingAlongGreatCircle(LONDON, TOKYO, 1)).toBeCloseTo(156.5, 0)
+  })
+
+  it('points the opposite way on the return flight', () => {
+    const there = headingAlongGreatCircle(LONDON, AUCKLAND, 0.3)
+    const back = headingAlongGreatCircle(AUCKLAND, LONDON, 0.7)
+
+    expect(Math.abs(there - back)).toBeCloseTo(180)
+  })
+
+  it('turns from north to south at the pole between exact opposites', () => {
+    const opposite: GeoPoint = { lat_decimal: -LONDON.lat_decimal, lon_decimal: LONDON.lon_decimal + 180 }
+
+    expect(headingAlongGreatCircle(LONDON, opposite, 0)).toBe(0)
+    expect(headingAlongGreatCircle(LONDON, opposite, 1)).toBe(180)
   })
 })

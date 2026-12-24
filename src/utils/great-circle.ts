@@ -78,3 +78,28 @@ export function greatCirclePath(from: GeoPoint, to: GeoPoint, pointCount = 200):
   }
   return path
 }
+
+// Which way a plane on the great circle is pointing, in degrees clockwise from
+// north. It changes along the way, even though the path never turns
+export function headingAlongGreatCircle(from: GeoPoint, to: GeoPoint, fraction: number): number {
+  const angle = angleBetween(from, to)
+  if (Math.sin(angle) < 1e-9) {
+    // Nowhere to go, or over the North Pole: north until the pole, then south
+    return angle < 1 || from.lat_decimal + fraction * 180 < 90 ? 0 : 180
+  }
+  const a = toSpherePoint(from)
+  const b = toSpherePoint(to)
+  // The direction of travel in 3D: how the position changes with fraction
+  const fromShare = -Math.cos((1 - fraction) * angle)
+  const toShare = Math.cos(fraction * angle)
+  const x = fromShare * a.x + toShare * b.x
+  const y = fromShare * a.y + toShare * b.y
+  const z = fromShare * a.z + toShare * b.z
+  // How much of that is towards the east and north, as seen from the plane
+  const plane = pointAlongGreatCircle(from, to, fraction)
+  const lat = toRadians(plane.lat_decimal)
+  const lon = toRadians(plane.lon_decimal)
+  const east = -x * Math.sin(lon) + y * Math.cos(lon)
+  const north = -(x * Math.cos(lon) + y * Math.sin(lon)) * Math.sin(lat) + z * Math.cos(lat)
+  return (toDegrees(Math.atan2(east, north)) + 360) % 360
+}
