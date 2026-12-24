@@ -36,14 +36,26 @@ export function angleBetween(from: GeoPoint, to: GeoPoint): number {
   return Math.atan2(cross, dot)
 }
 
+// Between exact opposites every direction is equally short, so we pick north
+function pointOverNorthPole(from: GeoPoint, to: GeoPoint, fraction: number): GeoPoint {
+  const lat = from.lat_decimal + fraction * 180
+  return lat <= 90
+    ? { lat_decimal: lat, lon_decimal: from.lon_decimal }
+    : { lat_decimal: 180 - lat, lon_decimal: to.lon_decimal }
+}
+
 // The place part of the way along the great circle: 0 is the start, 1 the end.
 // Going through the Earth in a straight line would follow the same path, but
 // not at a steady speed. The sines correct that, so equal steps in fraction are
 // equal distances over the ground
 export function pointAlongGreatCircle(from: GeoPoint, to: GeoPoint, fraction: number): GeoPoint {
+  const angle = angleBetween(from, to)
+  if (Math.sin(angle) < 1e-9) {
+    // The same place, or exact opposites: the sum below would divide by zero
+    return angle < 1 ? from : pointOverNorthPole(from, to, fraction)
+  }
   const a = toSpherePoint(from)
   const b = toSpherePoint(to)
-  const angle = angleBetween(from, to)
   const fromShare = Math.sin((1 - fraction) * angle) / Math.sin(angle)
   const toShare = Math.sin(fraction * angle) / Math.sin(angle)
   return toGeoPoint({
@@ -53,7 +65,16 @@ export function pointAlongGreatCircle(from: GeoPoint, to: GeoPoint, fraction: nu
   })
 }
 
-// Evenly spaced points from start to end (both included), enough to draw as a smooth line
+// Evenly spaced points from start to end (both included), enough to draw as a smooth line.
+// Longitudes carry on past 180 (or -180) when the path crosses the date line, e.g.
+// 179, 181 rather than 179, -179, which would be drawn the long way round the world
 export function greatCirclePath(from: GeoPoint, to: GeoPoint, pointCount = 200): GeoPoint[] {
-  return Array.from({ length: pointCount }, (_, i) => pointAlongGreatCircle(from, to, i / (pointCount - 1)))
+  const path: GeoPoint[] = []
+  for (let i = 0; i < pointCount; i++) {
+    const point = pointAlongGreatCircle(from, to, i / (pointCount - 1))
+    const previousLon = path.at(-1)?.lon_decimal ?? point.lon_decimal
+    const turns = Math.round((previousLon - point.lon_decimal) / 360)
+    path.push({ ...point, lon_decimal: point.lon_decimal + turns * 360 })
+  }
+  return path
 }

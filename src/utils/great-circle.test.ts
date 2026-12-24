@@ -6,6 +6,7 @@ const LONDON: GeoPoint = { lat_decimal: 51.471, lon_decimal: -0.46 }
 const TOKYO: GeoPoint = { lat_decimal: 35.55, lon_decimal: 139.787 }
 const PARIS: GeoPoint = { lat_decimal: 49.013, lon_decimal: 2.55 }
 const AUCKLAND: GeoPoint = { lat_decimal: -37.008, lon_decimal: 174.792 }
+const LOS_ANGELES: GeoPoint = { lat_decimal: 33.942, lon_decimal: -118.408 }
 const USHUAIA: GeoPoint = { lat_decimal: -54.843, lon_decimal: -68.296 }
 
 const EARTH_RADIUS_KM = 6371
@@ -80,5 +81,32 @@ describe('greatCirclePath', () => {
     const steps = path.slice(1).map((point, i) => distanceKm(path[i], point))
 
     expect(Math.max(...steps) - Math.min(...steps)).toBeLessThan(0.001)
+  })
+})
+
+describe('awkward routes', () => {
+  it('stays put when both places are the same', () => {
+    greatCirclePath(LONDON, LONDON, 5).forEach(point => expect(point).toEqual(LONDON))
+  })
+
+  it('goes over the North Pole between exact opposites', () => {
+    const opposite: GeoPoint = { lat_decimal: -LONDON.lat_decimal, lon_decimal: LONDON.lon_decimal + 180 }
+    const path = greatCirclePath(LONDON, opposite, 181)
+    const steps = path.slice(1).map((point, i) => distanceKm(path[i], point))
+
+    expect(highestLatitude(path)).toBeGreaterThan(89)
+    expect(distanceKm(path[180], opposite)).toBeCloseTo(0)
+    expect(Math.max(...steps) - Math.min(...steps)).toBeLessThan(0.001)
+  })
+
+  it.each([
+    ['eastwards', AUCKLAND, LOS_ANGELES, LOS_ANGELES.lon_decimal + 360],
+    ['westwards', LOS_ANGELES, AUCKLAND, AUCKLAND.lon_decimal - 360],
+  ])('crosses the date line %s without a jump', (_name, from, to, expectedLastLon) => {
+    const path = greatCirclePath(from, to)
+    const jumps = path.slice(1).map((point, i) => Math.abs(point.lon_decimal - path[i].lon_decimal))
+
+    expect(Math.max(...jumps)).toBeLessThan(5)
+    expect(path[path.length - 1].lon_decimal).toBeCloseTo(expectedLastLon)
   })
 })
