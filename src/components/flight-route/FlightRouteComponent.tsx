@@ -1,7 +1,9 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import Button from '@mui/material/Button'
 import Typography from '@mui/material/Typography'
 import './FlightRouteComponent.css'
+import ErrorBoundaryComponent from '../ErrorBoundaryComponent'
 import { useAirports } from '../../hooks/data/useAirports'
 import { useTimeZones } from '../../hooks/data/useTimeZones'
 import type { Airport } from '../../models/airport.model'
@@ -10,6 +12,15 @@ import { makeTimeZoneLookup } from '../../utils/time-zone-at'
 
 // Loaded only when this page is opened: MapLibre is large
 const FlightRouteGlobeComponent = lazy(() => import('./FlightRouteGlobeComponent'))
+
+// Its code can fail to load, e.g. if a new version of the app has replaced it since the
+// page was opened. Only a fresh page gets the new one
+const globeFailed = (
+  <div className="flight-route-failed" role="alert">
+    <p>Sorry, the globe could not be loaded.</p>
+    <Button variant="contained" size="small" onClick={() => window.location.reload()}>Reload the page</Button>
+  </div>
+)
 
 const exampleSearch = '?from=LHR&to=HND'
 
@@ -94,9 +105,11 @@ export default function FlightRouteComponent() {
       <Typography className="flight-route-heading" color={isError ? 'error' : undefined}>
         {problem ?? (from && to ? `${from.name} (${from.iata}) to ${to.name} (${to.iata})` : 'Loading airports...')}
       </Typography>
-      <Suspense fallback={<p>Loading globe...</p>}>
-        {problem === null ? <FlightRouteGlobeComponent from={from} to={to} departsAt={departsAt} timeZones={timeZones} /> : <FlightRouteGlobeComponent />}
-      </Suspense>
+      <ErrorBoundaryComponent fallback={globeFailed}>
+        <Suspense fallback={<p>Loading globe...</p>}>
+          {problem === null ? <FlightRouteGlobeComponent from={from} to={to} departsAt={departsAt} timeZones={timeZones} /> : <FlightRouteGlobeComponent />}
+        </Suspense>
+      </ErrorBoundaryComponent>
     </div>
   )
 }
