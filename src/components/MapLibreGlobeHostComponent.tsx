@@ -94,6 +94,8 @@ export type GlobeHandle = {
   drawMarkers: (markers: GlobeMarker[]) => void
   // The same for the models
   drawModels: (models: GlobeModel[]) => void
+  // And for where the sun is
+  drawSun: (sun: GeoPoint) => void
   // Go straight to a view, e.g. for each frame of an animation
   jumpTo: (view: GlobeView) => void
   // Glide to a view once the globe has loaded, or not if already there. Done on
@@ -155,6 +157,10 @@ export default function MapLibreGlobeHostComponent({
     drawModels: (newModels) => {
       modelsRef.current = newModels
       modelLayerRef.current?.setModels(newModels)
+    },
+    drawSun: (newSun) => {
+      sunRef.current = newSun
+      nightLayerRef.current?.setSun(newSun)
     },
     jumpTo: (newView) => {
       if (mapRef.current !== null) {

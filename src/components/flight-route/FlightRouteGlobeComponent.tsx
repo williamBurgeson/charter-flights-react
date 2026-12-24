@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef } from 'react'
 import Button from '@mui/material/Button'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import './FlightRouteGlobeComponent.css'
@@ -9,6 +9,8 @@ import LocationOfferComponent from './LocationOfferComponent'
 import { placeAlong } from './route-progress'
 import { useFlightAnimation } from './useFlightAnimation'
 import { useOpeningPosition } from './useOpeningPosition'
+import { useDistanceCalculator } from '../../hooks/useDistanceCalculator'
+import { useFlightTimeCalculator } from '../../hooks/useFlightTimeCalculator'
 import type { GeoPoint } from '../../models/geo-types'
 import { greatCirclePath } from '../../utils/great-circle'
 import { placeUnderSun } from '../../utils/sun-position'
@@ -23,8 +25,13 @@ const routeLook = { color: '#39ffd0', width: 2, glow: true }
 const planeSize = 34 // from nose to tail, in pixels
 
 // The route between two places on the globe, or just the globe without them. The
-// flight starts by itself, and clicking the globe replays it
-export default function FlightRouteGlobeComponent({ from, to }: { from?: GeoPoint; to?: GeoPoint }) {
+// flight starts by itself, and clicking the globe replays it. departsAt: for day and
+// night to be as they are then, or as they are now without it
+export default function FlightRouteGlobeComponent({ from, to, departsAt }: {
+  from?: GeoPoint
+  to?: GeoPoint
+  departsAt?: Date
+}) {
   const globeRef = useRef<GlobeHandle>(null)
   const route = useMemo(() => (from && to ? greatCirclePath(from, to) : undefined), [from, to])
   const lines = useMemo(() => (route ? [{ points: route, ...routeLook }] : undefined), [route])
@@ -41,8 +48,16 @@ export default function FlightRouteGlobeComponent({ from, to }: { from?: GeoPoin
   // Waiting at the departure airport until the flight starts
   const models = useMemo(() => planeAt(0), [planeAt])
 
-  // Day and night as they are now
-  const [sun] = useState(() => placeUnderSun(new Date()))
+  // Day and night when it leaves, moving on from there as it flies
+  const { calculateDistance } = useDistanceCalculator()
+  const { getArrivalTime } = useFlightTimeCalculator()
+  const takeOffRef = useRef(new Date(0))
+  const sun = useMemo(() => placeUnderSun(departsAt ?? new Date()), [departsAt])
+  const sunDuring = (fraction: number): GeoPoint => {
+    const takeOff = takeOffRef.current
+    const landing = from && to ? getArrivalTime(takeOff, calculateDistance(from, to)) : takeOff
+    return placeUnderSun(new Date(takeOff.getTime() + fraction * (landing.getTime() - takeOff.getTime())))
+  }
 
   // The globe opens where the user is, if we may know, before going to the departure airport
   const { status: openingStatus, known: knownPosition, locate, settle } = useOpeningPosition()
@@ -70,7 +85,11 @@ export default function FlightRouteGlobeComponent({ from, to }: { from?: GeoPoin
       }
     },
     onMove: (fraction) => {
+      if (fraction === 0) {
+        takeOffRef.current = departsAt ?? new Date()
+      }
       globeRef.current?.drawModels(planeAt(fraction))
+      globeRef.current?.drawSun(sunDuring(fraction))
       if (views && fraction > 0 && isFollowingRef.current) {
         globeRef.current?.jumpTo(viewDuring(views, fraction))
       }

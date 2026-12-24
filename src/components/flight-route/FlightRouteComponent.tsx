@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import Typography from '@mui/material/Typography'
 import './FlightRouteComponent.css'
@@ -14,18 +14,31 @@ function readCode(searchParams: URLSearchParams, name: string): string {
   return (searchParams.get(name) ?? '').trim().toUpperCase()
 }
 
+// In UTC, with or without the Z, so that nobody's own time zone changes it. Undefined
+// if it isn't a time
+function readTime(text: string): Date | undefined {
+  if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?Z?$/.test(text)) {
+    return undefined
+  }
+  const time = new Date(text.endsWith('Z') ? text : `${text}Z`)
+  return isNaN(time.getTime()) ? undefined : time
+}
+
 // By IATA code (LHR), the one users know, or else ICAO code (EGLL). They can't
 // be mixed up: IATA codes have three letters and ICAO codes four
 function findAirport(airports: Airport[] | null, code: string): Airport | undefined {
   return airports?.find((a) => a.iata === code) ?? airports?.find((a) => a.code === code)
 }
 
-// The flight in the url, e.g. ?from=LHR&to=HND, on the globe. This is the only
+// The flight in the url, e.g. ?from=LHR&to=HND, on the globe. It leaves now, or when the
+// url says, e.g. &depart=2026-12-24T18:00Z. This is the only
 // flight route component that reads the url, so the globe can be used elsewhere
 export default function FlightRouteComponent() {
   const [searchParams] = useSearchParams()
   const fromCode = readCode(searchParams, 'from')
   const toCode = readCode(searchParams, 'to')
+  const departText = readCode(searchParams, 'depart')
+  const departsAt = useMemo(() => readTime(departText), [departText])
 
   const { getAll: getAllAirports } = useAirports()
   const [airports, setAirports] = useState<Airport[] | null>(null) // null until loaded
@@ -45,6 +58,7 @@ export default function FlightRouteComponent() {
   const findProblem = (): string | null => {
     if (fromCode === '' && toCode === '') return `No flight chosen. Add one to the address, e.g. ${exampleSearch}`
     if (fromCode === '' || toCode === '') return `The address needs both airports, e.g. ${exampleSearch}`
+    if (departText !== '' && !departsAt) return 'The departure time should be in UTC, e.g. depart=2026-12-24T18:00Z'
     if (loadFailed) return 'Sorry, the airports could not be loaded'
     if (airports === null) return null
     if (!from) return `No airport found with the code ${fromCode}`
@@ -62,7 +76,7 @@ export default function FlightRouteComponent() {
         {problem ?? (from && to ? `${from.name} (${from.iata}) to ${to.name} (${to.iata})` : 'Loading airports...')}
       </Typography>
       <Suspense fallback={<p>Loading globe...</p>}>
-        {problem === null ? <FlightRouteGlobeComponent from={from} to={to} /> : <FlightRouteGlobeComponent />}
+        {problem === null ? <FlightRouteGlobeComponent from={from} to={to} departsAt={departsAt} /> : <FlightRouteGlobeComponent />}
       </Suspense>
     </div>
   )
