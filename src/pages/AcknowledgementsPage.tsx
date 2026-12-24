@@ -31,6 +31,7 @@ const SECTIONS: { title: string; items: Acknowledgement[] }[] = [
       { name: 'Emotion', url: 'https://emotion.sh', description: 'MIT' },
       { name: 'Day.js', url: 'https://day.js.org', description: 'MIT' },
       { name: 'MapLibre GL JS', url: 'https://maplibre.org', description: 'the globe, BSD-3-Clause' },
+      { name: 'three.js', url: 'https://threejs.org', description: 'the 3D plane, MIT' },
       { name: 'Leaflet', url: 'https://leafletjs.com', description: 'the airport maps, BSD-2-Clause' },
       { name: 'Leaflet.markercluster', url: 'https://github.com/Leaflet/Leaflet.markercluster', description: 'MIT' },
       { name: 'Single Page Apps for GitHub Pages', url: 'https://github.com/rafgraph/spa-github-pages', description: 'direct links to pages, MIT' },

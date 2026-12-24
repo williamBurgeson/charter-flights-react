@@ -4,11 +4,11 @@ import './FlightRouteGlobeComponent.css'
 import type { GlobeModel } from '../globe-models'
 import MapLibreGlobeHostComponent, { type GlobeHandle } from '../MapLibreGlobeHostComponent'
 import { flightViews, viewDuring } from './flight-view'
-import { planeMesh } from './plane-mesh'
 import { placeAlong } from './route-progress'
 import { useFlightAnimation, type FlightStatus } from './useFlightAnimation'
 import type { GeoPoint } from '../../models/geo-types'
 import { greatCirclePath } from '../../utils/great-circle'
+import planeUrl from '../../assets/models/plane.glb?url'
 
 // Same default as the From Point tab
 const defaultCenter: GeoPoint = { lat_decimal: 50, lon_decimal: 0 }
@@ -36,7 +36,7 @@ export default function FlightRouteGlobeComponent({ from, to }: { from?: GeoPoin
       return []
     }
     const { position, heading } = placeAlong(route, fraction)
-    return [{ mesh: planeMesh, position, rotation: heading, size: planeSize }]
+    return [{ url: planeUrl, position, rotation: heading, size: planeSize }]
   }, [route])
 
   // Waiting at the departure airport until the flight starts
