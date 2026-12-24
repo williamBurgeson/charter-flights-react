@@ -1,0 +1,5 @@
+.flight-route-globe {
+  width: 100%;
+  height: 420px; /* same as the Leaflet maps */
+  background: #05070d; /* space, around the globe */
+}
