@@ -3,3 +3,14 @@
   height: 420px; /* same as the Leaflet maps */
   background: #05070d; /* space, around the globe */
 }
+
+.maplibre-globe-credits {
+  padding-top: 0.2rem;
+  text-align: center;
+  font-size: 0.7rem;
+  color: #666;
+}
+
+.maplibre-globe-credits a {
+  color: inherit;
+}

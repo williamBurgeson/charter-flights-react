@@ -1,5 +1,5 @@
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
-import { Map, NavigationControl, setWorkerUrl, type GeoJSONSource } from 'maplibre-gl'
+import { AttributionControl, Map, NavigationControl, setWorkerUrl, type GeoJSONSource } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import './MapLibreGlobeHostComponent.css'
@@ -135,6 +135,7 @@ export default function MapLibreGlobeHostComponent({
   ref?: Ref<GlobeHandle>
 }) {
   const containerRef = useRef<HTMLDivElement>(null)
+  const creditsRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<Map | null>(null)
   const initialCenterRef = useRef(initialCenter)
   const nightLayerRef = useRef<NightLayer | null>(null)
@@ -230,6 +231,7 @@ export default function MapLibreGlobeHostComponent({
         center: [center.lon_decimal, center.lat_decimal],
         zoom: zoomFor({ center, radius: 90 }, containerRef.current),
         canvasContextAttributes: { antialias: true }, // smooth edges on the models
+        attributionControl: false, // see below
       })
     } catch (e) {
       // MapLibre throws if the browser has no WebGL
@@ -238,6 +240,9 @@ export default function MapLibreGlobeHostComponent({
       return
     }
     map.addControl(new NavigationControl())
+    // The map credits go under the globe, where they don't cover any of it
+    const credits = new AttributionControl({ compact: false })
+    creditsRef.current?.append(credits.onAdd(map))
     // The container's own events: MapLibre's drag events can be missed while the
     // globe is being moved every frame
     const container = map.getContainer()
@@ -273,6 +278,7 @@ export default function MapLibreGlobeHostComponent({
       modelLayerRef.current = null
       hasLoadedRef.current = false
       userMoveEvents.forEach((name) => container.removeEventListener(name, handleUserMove))
+      credits.onRemove()
       map.remove()
     }
   }, [])
@@ -281,5 +287,10 @@ export default function MapLibreGlobeHostComponent({
     return <p>Sorry, this browser can't show the globe.</p>
   }
 
-  return <div ref={containerRef} className="maplibre-globe-container" />
+  return (
+    <>
+      <div ref={containerRef} className="maplibre-globe-container" />
+      <div ref={creditsRef} className="maplibre-globe-credits" />
+    </>
+  )
 }
