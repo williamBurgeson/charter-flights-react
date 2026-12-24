@@ -17,6 +17,7 @@ export type GlobeView = { center: GeoPoint; radius: number }
 
 const wholeGlobeShare = 0.9 // of the container's width or height, whichever is smaller
 const glideMilliseconds = 2500
+const extraMillisecondsPerZoom = 500 // each zoom level is twice as close
 const longestLoadMilliseconds = 8000 // in case some of the map never comes
 
 // MapLibre's zoom for a view. Its camera is 1.5 container heights from the globe's
@@ -53,9 +54,10 @@ function isAt(map: Map, view: GlobeView): boolean {
 // Turn and zoom smoothly to a view. The user can take over at any time by dragging,
 // and MapLibre goes straight there if their device is set to reduce motion
 function glideTo(map: Map, view: GlobeView) {
+  const camera = cameraFor(map, view)
   map.easeTo({
-    ...cameraFor(map, view),
-    duration: glideMilliseconds,
+    ...camera,
+    duration: glideMilliseconds + extraMillisecondsPerZoom * Math.abs(camera.zoom - map.getZoom()),
     easing: (t) => (1 - Math.cos(Math.PI * t)) / 2, // slow at both ends
   })
 }
@@ -143,6 +145,9 @@ export default function MapLibreGlobeHostComponent({
   const modelLayerRef = useRef<ModelLayer | null>(null)
   const modelsRef = useRef(models)
   const hasLoadedRef = useRef(false)
+  // Waiting for the globe to load. Not for one map in particular, as React's strict
+  // mode creates the map, throws it away and creates another
+  const onLoadRef = useRef<(() => void)[]>([])
   const onUserMoveRef = useRef(onUserMove)
   const onClickRef = useRef(onClick)
   const [isUnsupported, setIsUnsupported] = useState(false)
@@ -168,14 +173,14 @@ export default function MapLibreGlobeHostComponent({
       }
     },
     glideTo: async (newView) => {
-      const map = mapRef.current
-      if (map !== null && !hasLoadedRef.current) {
-        await Promise.race([
-          map.once('load'),
-          new Promise((resolve) => setTimeout(resolve, longestLoadMilliseconds)),
-        ])
+      if (!hasLoadedRef.current) {
+        await new Promise<void>((resolve) => {
+          onLoadRef.current.push(resolve)
+          setTimeout(resolve, longestLoadMilliseconds)
+        })
       }
-      if (map === null || map !== mapRef.current || isAt(map, newView)) {
+      const map = mapRef.current
+      if (map === null || isAt(map, newView)) {
         return
       }
       glideTo(map, newView)
@@ -256,6 +261,8 @@ export default function MapLibreGlobeHostComponent({
     })
     map.once('load', () => {
       hasLoadedRef.current = true
+      onLoadRef.current.forEach((resolve) => resolve())
+      onLoadRef.current = []
     })
     map.on('click', () => onClickRef.current?.())
     mapRef.current = map
