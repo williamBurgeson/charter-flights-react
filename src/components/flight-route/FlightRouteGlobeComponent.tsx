@@ -16,7 +16,7 @@ const defaultCenter: GeoPoint = { lat_decimal: 50, lon_decimal: 0 }
 // The route's glow, like a light saber
 const routeLook = { color: '#39ffd0', width: 2, glow: true }
 
-const planeSize = 44 // from nose to tail, in pixels
+const planeSize = 34 // from nose to tail, in pixels
 
 const buttonLabels: Record<FlightStatus, string> = {
   ready: 'Start flight',
