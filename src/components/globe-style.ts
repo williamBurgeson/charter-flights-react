@@ -98,6 +98,22 @@ const routeLayers: LayerSpecification[] = [
   },
 ]
 
+const planeLayer: LayerSpecification = {
+  id: 'plane',
+  type: 'symbol',
+  source: 'plane',
+  layout: {
+    'icon-image': 'plane',
+    'icon-rotate': ['get', 'heading'],
+    // Lies flat on the globe, so the heading is from true north
+    'icon-rotation-alignment': 'map',
+    'icon-pitch-alignment': 'map',
+    // Always shown, even over a city name
+    'icon-allow-overlap': true,
+    'icon-ignore-placement': true,
+  },
+}
+
 // The globe's look: a picture of the Earth's surface, with borders and names
 // from OpenFreeMap's map data (OpenMapTiles layers) in our own colours.
 // MapLibre shows the map credits
@@ -108,8 +124,9 @@ export const globeStyle: StyleSpecification = {
   sources: {
     world: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' },
     picture: surface.picture,
-    // Empty until the globe is given a route
+    // Empty until the globe is given a route and a plane
     route: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+    plane: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
   },
   layers: [
     ...surface.layers,
@@ -138,5 +155,6 @@ export const globeStyle: StyleSpecification = {
       },
       paint: { 'text-color': '#1f2d1c', 'text-halo-color': '#ffffff', 'text-halo-width': 1.2 },
     },
+    planeLayer,
   ],
 }

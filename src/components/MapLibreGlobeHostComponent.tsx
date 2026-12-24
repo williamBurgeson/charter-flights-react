@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
 import { Map, NavigationControl, setWorkerUrl, type GeoJSONSource } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import './MapLibreGlobeHostComponent.css'
 import { globeStyle } from './globe-style'
+import { createPlaneImage, planePixelRatio } from './plane-image'
 import type { GeoPoint } from '../models/geo-types'
 
 setWorkerUrl(workerUrl)
@@ -25,24 +26,64 @@ function drawRoute(map: Map, route: GeoPoint[]) {
   })
 }
 
+// heading: degrees clockwise from north
+export type Plane = { position: GeoPoint; heading: number }
+
+// What the globe can be told to do directly, rather than through props: a moving
+// plane would otherwise re-render the component for every frame
+export type GlobeHandle = {
+  // Put the plane somewhere, or take it away with null
+  setPlane: (plane: Plane | null) => void
+}
+
+function drawPlane(map: Map, plane: Plane | null) {
+  map.getSource<GeoJSONSource>('plane')?.setData({
+    type: 'FeatureCollection',
+    features: plane === null ? [] : [{
+      type: 'Feature',
+      properties: { heading: plane.heading },
+      geometry: { type: 'Point', coordinates: [plane.position.lon_decimal, plane.position.lat_decimal] },
+    }],
+  })
+}
+
+function addPlaneImage(map: Map) {
+  const image = createPlaneImage()
+  if (image !== null) {
+    map.addImage('plane', image, { pixelRatio: planePixelRatio })
+  }
+}
+
 const noRoute: GeoPoint[] = []
 
 // The only component that uses MapLibre, to keep it out of the rest of the app
 export default function MapLibreGlobeHostComponent({
   initialCenter,
   route = noRoute,
+  ref,
 }: {
   // Where the globe opens. Later changes are ignored, so the map is only created once
   initialCenter: GeoPoint
   // The line to draw, as points close enough together to look smooth. Any list
   // of points will do: it doesn't have to be a great circle
   route?: GeoPoint[]
+  ref?: Ref<GlobeHandle>
 }) {
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<Map | null>(null)
   const initialCenterRef = useRef(initialCenter)
   const routeRef = useRef(route)
+  const planeRef = useRef<Plane | null>(null)
   const [isUnsupported, setIsUnsupported] = useState(false)
+
+  useImperativeHandle(ref, () => ({
+    setPlane: (plane) => {
+      planeRef.current = plane
+      if (mapRef.current !== null) {
+        drawPlane(mapRef.current, plane)
+      }
+    },
+  }), [])
 
   useEffect(() => {
     routeRef.current = route
@@ -71,7 +112,11 @@ export default function MapLibreGlobeHostComponent({
       return
     }
     map.addControl(new NavigationControl())
-    map.on('style.load', () => drawRoute(map, routeRef.current))
+    map.on('style.load', () => {
+      addPlaneImage(map)
+      drawRoute(map, routeRef.current)
+      drawPlane(map, planeRef.current)
+    })
     mapRef.current = map
     return () => {
       mapRef.current = null
