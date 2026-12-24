@@ -1,0 +1,17 @@
+.acknowledgements {
+  text-align: left;
+}
+
+.acknowledgements h2 {
+  text-align: center;
+}
+
+.acknowledgements-list {
+  height: 420px; /* same as the maps */
+  overflow-y: auto;
+  border-top: 1px solid #ccc;
+}
+
+.acknowledgements li {
+  margin-bottom: 0.5rem;
+}

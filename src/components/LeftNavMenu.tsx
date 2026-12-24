@@ -18,8 +18,10 @@ const NAV_ITEMS = [
   { to: '/flight-search?asOf=now&page=1&pageSize=6', label: 'Flight Search' },
   { to: '/book-flight', label: 'Book a Flight' },
   { to: '/flight-route', label: 'Flight Route' },
-  { to: '/settings', label: 'Settings' },
-  { to: '/empty', label: 'Empty' },
+  { to: '/acknowledgements', label: 'Acknowledgements' },
+  // Test entries, hidden for now
+  // { to: '/settings', label: 'Settings' },
+  // { to: '/empty', label: 'Empty' },
 ]
 
 export default function LeftNavMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
